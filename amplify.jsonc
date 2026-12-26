@@ -1,0 +1,21 @@
+{
+  "name": "square-up",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  "backend": {
+    "auth": {
+      "appName": "square-up",
+      "emailAndPassword": {
+        "enabled": true,
+        "requireEmailVerification": true
+      }
+    }
+  }
+}
