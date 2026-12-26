@@ -1,10 +1,5 @@
-import { equalShares, parseCents } from '../../shared/money.js';
+import { equalShares, formatInputAmount, parseCents } from '../../shared/money.js';
 import { readAmountAndRate, updateExchangeRate } from '../../shared/money-input.js';
-
-function inputAmount(cents) {
-  const value = BigInt(cents);
-  return `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
-}
 
 export function createExpenseForm({ elements, getState, session, text, navigate, run, notify, validateForm, expenses }) {
   function refreshExchangeRate() {
@@ -38,7 +33,7 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
       amount.type = 'text';
       amount.inputMode = 'decimal';
       amount.value = selected.has(member.user_id) || isPayer
-        ? inputAmount(selected.get(member.user_id) ?? '0')
+        ? formatInputAmount(selected.get(member.user_id) ?? '0')
         : '';
       amount.dataset.memberName = member.display_name;
       amount.dataset.allocation = member.user_id;
@@ -81,9 +76,9 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
     elements['expense-heading'].dataset.message = expense ? 'editExpense' : 'addExpense';
     elements['expense-heading'].textContent = text()[elements['expense-heading'].dataset.message];
     elements['expense-description'].value = expense?.description ?? '';
-    elements['expense-amount'].value = expense ? inputAmount(expense.amount_cents) : inputAmount('0');
+    elements['expense-amount'].value = expense ? formatInputAmount(expense.amount_cents) : formatInputAmount('0');
     elements['expense-currency'].value = expense?.currency ?? group.currency;
-    elements['exchange-rate'].value = expense ? inputAmount(expense.exchange_rate_cents) : '';
+    elements['exchange-rate'].value = expense ? formatInputAmount(expense.exchange_rate_cents) : '';
     elements['split-mode'].value = expense?.split_mode ?? 'equal';
     const initialPayers = expense?.payments ?? [{ user_id: session().user.id, cents: '0' }];
     const initialParticipants = expense?.shares ?? members.map((member) => ({ user_id: member.user_id, cents: '0' }));

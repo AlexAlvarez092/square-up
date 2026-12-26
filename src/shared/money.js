@@ -15,6 +15,11 @@ export function formatMoney(cents, currency, language) {
   return `${formatter.format(value / 100n)}${separator}${String(value % 100n).padStart(2, '0')} ${currency}`;
 }
 
+export function formatInputAmount(cents) {
+  const value = BigInt(cents);
+  return `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
+}
+
 export function convertCents(cents, rate) {
   return (BigInt(cents) * BigInt(rate) + 50n) / 100n;
 }
