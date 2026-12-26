@@ -1,1 +1,1 @@
-# square-up
+# SquareUp
