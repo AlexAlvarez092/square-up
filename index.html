@@ -26,7 +26,7 @@
     </header>
     <main>
       <section id="signed-out" hidden>
-        <section id="login-page">
+        <section id="login-page" class="form-page">
           <h1 id="login-heading"></h1>
           <form id="login-form" novalidate>
             <label for="login-email" id="login-email-label"></label>
@@ -39,7 +39,7 @@
           </form>
           <p><a id="to-sign-up" href="/signup"></a></p>
         </section>
-        <section id="signup-page" hidden>
+        <section id="signup-page" class="form-page" hidden>
           <h1 id="signup-heading"></h1>
           <form id="signup-form" novalidate>
             <label for="registration-name" id="registration-name-label"></label>
@@ -58,7 +58,7 @@
         </section>
       </section>
       <section id="signed-in" hidden>
-        <section id="profile-page" hidden>
+        <section id="profile-page" class="form-page" hidden>
           <h1 id="profile-heading"></h1>
           <form id="profile-form" novalidate>
             <img id="profile-avatar" alt="" width="96" height="96" hidden />
@@ -75,7 +75,7 @@
           <button type="submit" id="save-profile" form="profile-form"></button>
           <p><a id="change-password-link" href="/profile/password"></a></p>
         </section>
-        <section id="password-page" hidden>
+        <section id="password-page" class="form-page" hidden>
           <h1 id="password-heading"></h1>
           <form id="password-form" novalidate>
             <label for="current-password" id="current-password-label"></label>
@@ -88,11 +88,13 @@
           </form>
         </section>
         <section id="home-page">
-          <h1 id="groups-heading"></h1>
+          <div class="page-heading">
+            <h1 id="groups-heading"></h1>
+            <button type="button" id="new-group" data-icon="add"></button>
+          </div>
           <ul id="groups-list"></ul>
-          <button type="button" id="new-group"></button>
         </section>
-        <section id="group-create-page" hidden>
+        <section id="group-create-page" class="form-page" hidden>
           <h1 id="group-create-heading"></h1>
           <form id="group-form" novalidate>
             <label for="group-name" id="group-name-label"></label>
@@ -105,52 +107,89 @@
           </form>
         </section>
         <section id="group-page" hidden>
-          <h1 id="group-title"></h1>
-          <p id="group-currency"></p>
-          <button type="button" id="copy-invitation" hidden></button>
-          <h2 id="paid-totals-heading"></h2>
-          <ul id="paid-totals"></ul>
-          <h2 id="debts-heading"></h2>
-          <ul id="debts-list"></ul>
-          <button type="button" id="new-debt-payment"></button>
-          <h2 id="debt-payment-history-heading"></h2>
-          <ul id="debt-payment-history"></ul>
-          <h2 id="expenses-heading"></h2>
-          <ul id="expenses-list"></ul>
-          <button type="button" id="new-expense"></button>
+          <div class="page-heading">
+            <div>
+              <h1 id="group-title"></h1>
+            </div>
+            <button type="button" id="copy-invitation" data-icon="copy" hidden></button>
+          </div>
+          <div class="group-layout">
+            <section class="group-section group-section--totals" aria-labelledby="paid-totals-heading">
+              <h2 id="paid-totals-heading" class="visually-hidden"></h2>
+              <ul id="paid-totals" tabindex="0" aria-labelledby="paid-totals-heading"></ul>
+            </section>
+            <section class="group-section group-section--debts" aria-labelledby="debts-heading">
+              <div class="section-heading">
+                <h2 id="debts-heading"></h2>
+                <div class="section-actions">
+                  <button type="button" id="new-debt-payment" data-icon="add" hidden></button>
+                  <button type="button" id="toggle-debts" class="section-toggle" data-icon="chevron" aria-controls="debts-list" aria-expanded="false"></button>
+                </div>
+              </div>
+              <ul id="debts-list" hidden></ul>
+            </section>
+            <section class="group-section group-section--transactions" aria-labelledby="transactions-heading">
+              <div class="section-heading">
+                <h2 id="transactions-heading"></h2>
+                <div class="section-actions">
+                  <button type="button" id="new-expense" data-icon="add"></button>
+                  <button type="button" id="toggle-transactions" class="section-toggle" data-icon="chevron" aria-controls="transactions-list" aria-expanded="false"></button>
+                </div>
+              </div>
+              <ul id="transactions-list" hidden></ul>
+            </section>
+          </div>
         </section>
-        <section id="debt-payment-page" hidden>
+        <section id="debt-payment-page" class="form-page form-page--wide" hidden>
           <h1 id="debt-payment-heading"></h1>
           <form id="debt-payment-form" novalidate>
-            <label for="debt-payment-from" id="debt-payment-from-label"></label>
-            <select id="debt-payment-from" name="from" required></select>
-            <label for="debt-payment-to" id="debt-payment-to-label"></label>
-            <select id="debt-payment-to" name="to" required></select>
-            <label for="debt-payment-amount" id="debt-payment-amount-label"></label>
-            <input id="debt-payment-amount" name="amount" type="text" inputmode="decimal" required />
-            <label for="debt-payment-currency" id="debt-payment-currency-label"></label>
-            <select id="debt-payment-currency" name="currency" required></select>
-            <div id="debt-payment-exchange-rate-field" hidden>
-              <label for="debt-payment-exchange-rate" id="debt-payment-exchange-rate-label"></label>
-              <input id="debt-payment-exchange-rate" name="exchangeRate" type="text" inputmode="decimal" />
+            <div class="form-grid">
+              <div>
+                <label for="debt-payment-from" id="debt-payment-from-label"></label>
+                <select id="debt-payment-from" name="from" required></select>
+              </div>
+              <div>
+                <label for="debt-payment-to" id="debt-payment-to-label"></label>
+                <select id="debt-payment-to" name="to" required></select>
+              </div>
+              <div>
+                <label for="debt-payment-amount" id="debt-payment-amount-label"></label>
+                <input id="debt-payment-amount" name="amount" type="text" inputmode="decimal" required />
+              </div>
+              <div>
+                <label for="debt-payment-currency" id="debt-payment-currency-label"></label>
+                <select id="debt-payment-currency" name="currency" required></select>
+              </div>
+              <div id="debt-payment-exchange-rate-field" hidden>
+                <label for="debt-payment-exchange-rate" id="debt-payment-exchange-rate-label"></label>
+                <input id="debt-payment-exchange-rate" name="exchangeRate" type="text" inputmode="decimal" />
+              </div>
             </div>
             <div class="actions">
               <button type="submit" id="save-debt-payment"></button>
             </div>
           </form>
         </section>
-        <section id="expense-page" hidden>
+        <section id="expense-page" class="form-page form-page--wide" hidden>
           <h1 id="expense-heading"></h1>
           <form id="expense-form" novalidate>
-            <label for="expense-description" id="expense-description-label"></label>
-            <input id="expense-description" name="description" type="text" required />
-            <label for="expense-amount" id="expense-amount-label"></label>
-            <input id="expense-amount" name="amount" type="text" inputmode="decimal" required />
-            <label for="expense-currency" id="expense-currency-label"></label>
-            <select id="expense-currency" name="currency" required></select>
-            <div id="exchange-rate-field" hidden>
-              <label for="exchange-rate" id="exchange-rate-label"></label>
-              <input id="exchange-rate" name="exchangeRate" type="text" inputmode="decimal" />
+            <div class="form-grid">
+              <div class="form-grid__full">
+                <label for="expense-description" id="expense-description-label"></label>
+                <input id="expense-description" name="description" type="text" required />
+              </div>
+              <div>
+                <label for="expense-amount" id="expense-amount-label"></label>
+                <input id="expense-amount" name="amount" type="text" inputmode="decimal" required />
+              </div>
+              <div>
+                <label for="expense-currency" id="expense-currency-label"></label>
+                <select id="expense-currency" name="currency" required></select>
+              </div>
+              <div id="exchange-rate-field" hidden>
+                <label for="exchange-rate" id="exchange-rate-label"></label>
+                <input id="exchange-rate" name="exchangeRate" type="text" inputmode="decimal" />
+              </div>
             </div>
             <fieldset>
               <legend id="payers-label"></legend>

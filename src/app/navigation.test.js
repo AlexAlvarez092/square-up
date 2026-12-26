@@ -8,6 +8,8 @@ test('parses group, expense and payment routes', () => {
   assert.deepEqual(groupRouteFor(`/groups/${id}/expenses/new`), { groupId: id, kind: 'expense', expenseId: undefined });
   assert.deepEqual(groupRouteFor(`/groups/${id}/expenses/${id}/edit`), { groupId: id, kind: 'expense', expenseId: id });
   assert.deepEqual(groupRouteFor(`/groups/${id}/payments/new`), { groupId: id, kind: 'payment' });
+  assert.deepEqual(groupRouteFor(`/groups/${id}/payments/${id}/edit`), { groupId: id, kind: 'payment', paymentId: id });
+  assert.equal(groupRouteFor(`/groups/${id}/payments/invalid/edit`), null);
   assert.equal(groupRouteFor('/groups/invalid'), null);
 });
 

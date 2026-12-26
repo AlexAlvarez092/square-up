@@ -1,4 +1,43 @@
 const maxCents = 9007199254740991n;
+const currencySymbolsByLanguage = new Map();
+
+function symbolFor(currency, language) {
+  return new Intl.NumberFormat(language, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+  }).formatToParts(0).find((part) => part.type === 'currency').value;
+}
+
+function currencySymbols(language) {
+  if (!currencySymbolsByLanguage.has(language)) {
+    const symbols = new Map();
+    const counts = new Map();
+    for (const currency of Intl.supportedValuesOf('currency')) {
+      const symbol = symbolFor(currency, language);
+      symbols.set(currency, symbol);
+      counts.set(symbol, (counts.get(symbol) ?? 0) + 1);
+    }
+    currencySymbolsByLanguage.set(language, { symbols, counts });
+  }
+  return currencySymbolsByLanguage.get(language);
+}
+
+export function currencySymbol(currency, language) {
+  return currencySymbols(language).symbols.get(currency) ?? symbolFor(currency, language);
+}
+
+export function formatCurrency(currency, language) {
+  const symbol = currencySymbol(currency, language);
+  return symbol !== currency && currencySymbols(language).counts.get(symbol) > 1
+    ? `${symbol} ${currency}`
+    : symbol;
+}
+
+export function formatCurrencyOption(currency, language) {
+  const symbol = currencySymbol(currency, language);
+  return symbol === currency ? currency : `${symbol} — ${currency}`;
+}
 
 export function parseCents(value) {
   const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
@@ -12,7 +51,12 @@ export function formatMoney(cents, currency, language) {
   const value = BigInt(cents);
   const formatter = new Intl.NumberFormat(language);
   const separator = formatter.formatToParts(1.1).find((part) => part.type === 'decimal').value;
-  return `${formatter.format(value / 100n)}${separator}${String(value % 100n).padStart(2, '0')} ${currency}`;
+  return `${formatter.format(value / 100n)}${separator}${String(value % 100n).padStart(2, '0')} ${formatCurrency(currency, language)}`;
+}
+
+export function formatInputAmount(cents) {
+  const value = BigInt(cents);
+  return `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
 }
 
 export function convertCents(cents, rate) {

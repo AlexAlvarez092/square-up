@@ -12,5 +12,13 @@ export function createDebtPayments(backend) {
       return unwrap(await backend.from('group_debt_payments')
         .insert({ group_id: groupId, ...values }).select(fields).single());
     },
+    async update(groupId, paymentId, values) {
+      return unwrap(await backend.from('group_debt_payments').update(values)
+        .eq('group_id', groupId).eq('id', paymentId).select(fields).single());
+    },
+    async remove(groupId, paymentId) {
+      return unwrap(await backend.from('group_debt_payments').delete()
+        .eq('group_id', groupId).eq('id', paymentId).select('id').single());
+    },
   };
 }

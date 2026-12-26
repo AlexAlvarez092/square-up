@@ -7,6 +7,8 @@ import { createDebtPayments } from './features/debt-payments/debt-payments.js';
 import { createExpenses } from './features/expenses/expenses.js';
 import { createGroups } from './features/groups/groups.js';
 import { createGroupView } from './features/groups/group-view.js';
+import { labelIconButton } from './shared/icon-button.js';
+import { formatCurrency, formatCurrencyOption } from './shared/money.js';
 import { messagesFor, preferredLanguage } from './shared/messages.js';
 import { createNotifications } from './shared/notifications.js';
 import { validateForm as validateFields } from './shared/forms.js';
@@ -23,11 +25,11 @@ const elements = Object.fromEntries(
     'groups-heading', 'groups-list', 'new-group', 'group-create-page', 'group-create-heading',
     'group-page', 'expense-page', 'debt-payment-page', 'group-form', 'group-name-label',
     'currency-label', 'currency', 'create-group', 'registration-name',
-    'copy-invitation', 'paid-totals-heading', 'debts-heading', 'expenses-heading', 'new-expense',
-    'new-debt-payment', 'debt-payment-heading', 'debt-payment-history-heading',
+    'copy-invitation', 'paid-totals-heading', 'debts-heading', 'transactions-heading', 'new-expense',
+    'new-debt-payment', 'debt-payment-heading',
     'debt-payment-from-label', 'debt-payment-to-label', 'debt-payment-amount-label',
     'debt-payment-currency-label', 'debt-payment-currency', 'save-debt-payment',
-    'expense-description-label', 'expense-amount-label', 'expense-currency-label',
+    'expense-description', 'expense-description-label', 'expense-amount-label', 'expense-currency-label',
     'expense-currency', 'payers-label', 'participants-label', 'split-mode-label',
     'split-equal', 'split-custom', 'save-expense',
     'registration-name-label', 'profile-heading', 'profile-form', 'profile-avatar',
@@ -69,13 +71,12 @@ const labels = {
   'debts-heading': 'debts',
   'new-debt-payment': 'addDebtPayment',
   'debt-payment-heading': 'addDebtPayment',
-  'debt-payment-history-heading': 'debtPaymentHistory',
   'debt-payment-from-label': 'paymentFrom',
   'debt-payment-to-label': 'paymentTo',
   'debt-payment-amount-label': 'amount',
   'debt-payment-currency-label': 'currency',
   'save-debt-payment': 'saveDebtPayment',
-  'expenses-heading': 'expenses',
+  'transactions-heading': 'transactions',
   'new-expense': 'addExpense',
   'expense-description-label': 'description',
   'expense-amount-label': 'amount',
@@ -113,6 +114,10 @@ let refreshGroupLanguage = () => {};
 let changeGroupRoute = () => {};
 const notifications = createNotifications(elements.notifications, () => text);
 
+function renderGroupName(link) {
+  link.textContent = `${link.dataset.groupName} (${formatCurrency(link.dataset.groupCurrency, language)})`;
+}
+
 function applyLanguage() {
   document.documentElement.lang = language;
   elements.language.value = language;
@@ -120,8 +125,16 @@ function applyLanguage() {
   elements['account-trigger'].setAttribute('aria-label', text.accountMenu);
   for (const [id, key] of Object.entries(labels)) {
     elements[id].textContent = text[key];
+    if (elements[id].dataset.icon) labelIconButton(elements[id], text[key]);
   }
+  elements['expense-description'].placeholder = text.descriptionPlaceholder;
   elements.currency.options[0].textContent = text.selectCurrency;
+  for (const select of [elements.currency, elements['expense-currency'], elements['debt-payment-currency']]) {
+    for (const option of select.options) {
+      if (option.value) option.textContent = formatCurrencyOption(option.value, language);
+    }
+  }
+  for (const link of elements['groups-list'].querySelectorAll('[data-group-currency]')) renderGroupName(link);
   for (const element of document.querySelectorAll('[data-message]')) {
     element.textContent = text[element.dataset.message];
   }
@@ -131,9 +144,9 @@ function applyLanguage() {
 
 elements.currency.add(new Option(text.selectCurrency, ''));
 for (const currency of Intl.supportedValuesOf('currency')) {
-  elements.currency.add(new Option(currency, currency));
-  elements['expense-currency'].add(new Option(currency, currency));
-  elements['debt-payment-currency'].add(new Option(currency, currency));
+  elements.currency.add(new Option(formatCurrencyOption(currency, language), currency));
+  elements['expense-currency'].add(new Option(formatCurrencyOption(currency, language), currency));
+  elements['debt-payment-currency'].add(new Option(formatCurrencyOption(currency, language), currency));
 }
 applyLanguage();
 if (languageStorageError) notifications.show('languageSaveFailed', 'error');
@@ -278,7 +291,9 @@ if (!url || !key) {
       const item = document.createElement('li');
       const title = document.createElement('a');
       title.href = `/groups/${group.id}`;
-      title.textContent = `${group.name} (${group.currency})`;
+      title.dataset.groupName = group.name;
+      title.dataset.groupCurrency = group.currency;
+      renderGroupName(title);
       title.addEventListener('click', (event) => {
         if (!isPlainLeftClick(event)) return;
         event.preventDefault();

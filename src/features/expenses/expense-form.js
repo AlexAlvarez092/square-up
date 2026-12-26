@@ -1,12 +1,7 @@
-import { equalShares, parseCents } from '../../shared/money.js';
+import { equalShares, formatInputAmount, parseCents } from '../../shared/money.js';
 import { readAmountAndRate, updateExchangeRate } from '../../shared/money-input.js';
 
-function inputAmount(cents) {
-  const value = BigInt(cents);
-  return `${value / 100n}.${String(value % 100n).padStart(2, '0')}`;
-}
-
-export function createExpenseForm({ elements, getState, session, text, navigate, run, notify, validateForm, expenses }) {
+export function createExpenseForm({ elements, getState, session, language, text, navigate, run, notify, validateForm, expenses }) {
   function refreshExchangeRate() {
     const state = getState();
     if (!state) return;
@@ -16,6 +11,7 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
       label: elements['exchange-rate-label'],
       currency: elements['expense-currency'].value,
       groupCurrency: state.group.currency,
+      language: language(),
       text: text(),
     });
   }
@@ -37,7 +33,9 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
       const amount = document.createElement('input');
       amount.type = 'text';
       amount.inputMode = 'decimal';
-      amount.value = selected.has(member.user_id) ? inputAmount(selected.get(member.user_id)) : '';
+      amount.value = selected.has(member.user_id) || isPayer
+        ? formatInputAmount(selected.get(member.user_id) ?? '0')
+        : '';
       amount.dataset.memberName = member.display_name;
       amount.dataset.allocation = member.user_id;
       row.append(label, amount);
@@ -79,9 +77,9 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
     elements['expense-heading'].dataset.message = expense ? 'editExpense' : 'addExpense';
     elements['expense-heading'].textContent = text()[elements['expense-heading'].dataset.message];
     elements['expense-description'].value = expense?.description ?? '';
-    elements['expense-amount'].value = expense ? inputAmount(expense.amount_cents) : '';
+    elements['expense-amount'].value = expense ? formatInputAmount(expense.amount_cents) : formatInputAmount('0');
     elements['expense-currency'].value = expense?.currency ?? group.currency;
-    elements['exchange-rate'].value = expense ? inputAmount(expense.exchange_rate_cents) : '';
+    elements['exchange-rate'].value = expense ? formatInputAmount(expense.exchange_rate_cents) : '';
     elements['split-mode'].value = expense?.split_mode ?? 'equal';
     const initialPayers = expense?.payments ?? [{ user_id: session().user.id, cents: '0' }];
     const initialParticipants = expense?.shares ?? members.map((member) => ({ user_id: member.user_id, cents: '0' }));
