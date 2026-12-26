@@ -5,8 +5,9 @@ import { messagesFor } from '../../shared/messages.js';
 
 function setup(context, createPayment, overrides = {}) {
   const elements = new Map();
-  function element() {
+  function element(tagName) {
     return {
+      tagName: tagName?.toUpperCase(),
       dataset: {},
       children: [],
       listeners: {},
@@ -210,16 +211,14 @@ test('shows proportional paid bars with exact localized totals and zero-paying m
   fixture.setLanguage('es');
   fixture.view.refreshLanguage();
   const [ana, bea, celia] = fixture.elements.get('paid-totals').children;
-  const [anaButton, beaButton, celiaButton] = [ana, bea, celia].map((item) => item.children[0]);
-  assert.equal(anaButton.children[0].children[0].style['--paid-height'], '25%');
-  assert.equal(beaButton.children[0].children[0].style['--paid-height'], '100%');
-  assert.equal(celiaButton.children[0].children[0].style['--paid-height'], '0%');
-  assert.equal(celiaButton.children[0].attributes['aria-hidden'], 'true');
-  assert.equal(anaButton.attributes['aria-label'], 'Ana: 10,00 EUR');
-  assert.equal(anaButton.children[1].textContent, 'Ana');
-  assert.equal(anaButton.children[2].textContent, '10,00 EUR');
-  assert.equal(beaButton.children[2].textContent, '40,00 EUR');
-  assert.equal(celiaButton.children[2].textContent, '0,00 EUR');
+  assert.equal(ana.children[0].children[0].style['--paid-height'], '25%');
+  assert.equal(bea.children[0].children[0].style['--paid-height'], '100%');
+  assert.equal(celia.children[0].children[0].style['--paid-height'], '0%');
+  assert.equal(celia.children[0].attributes['aria-hidden'], 'true');
+  assert.equal(ana.children[1].textContent, 'Ana');
+  assert.equal(ana.children[2].textContent, '10,00 EUR');
+  assert.equal(bea.children[2].textContent, '40,00 EUR');
+  assert.equal(celia.children[2].textContent, '0,00 EUR');
   const expense = fixture.elements.get('transactions-list').children[0];
   assert.equal(expense.children[0].children[0].textContent, 'Dinner (Ana, Bea)');
   assert.equal(expense.children[0].children[1].textContent, '50,00 EUR');
@@ -233,13 +232,13 @@ test('shows zero-height bars when nobody has paid', async (context) => {
   const items = fixture.elements.get('paid-totals').children;
   assert.equal(items.length, 2);
   for (const item of items) {
-    assert.equal(item.children[0].children[0].children[0].style['--paid-height'], '0%');
-    assert.equal(item.children[0].children[2].textContent, '0.00 EUR');
+    assert.equal(item.children[0].children[0].style['--paid-height'], '0%');
+    assert.equal(item.children[2].textContent, '0.00 EUR');
   }
   assert.deepEqual(fixture.errors, []);
 });
 
-test('shows and updates complete bar details when selected', async (context) => {
+test('shows non-interactive names and amounts below the bars', async (context) => {
   const fixture = setup(context, () => async () => {}, {
     members: [
       { user_id: 'a', display_name: 'Ana with a very long name' },
@@ -247,28 +246,16 @@ test('shows and updates complete bar details when selected', async (context) => 
     ],
   });
   await fixture.view.load({ groupId: 'group-1', kind: 'group' });
-  let [ana, bea] = fixture.elements.get('paid-totals').children.map((item) => item.children[0]);
-  const detail = fixture.elements.get('paid-detail');
-  assert.equal(detail.textContent, '');
-  assert.equal(ana.attributes['aria-pressed'], 'false');
-  ana.listeners.click();
-  assert.equal(detail.textContent, 'Ana with a very long name: 0.00 EUR');
-  assert.equal(ana.attributes['aria-pressed'], 'true');
-  bea.listeners.click();
-  assert.equal(detail.textContent, 'Bea: 10.00 EUR');
-  assert.equal(ana.attributes['aria-pressed'], 'false');
-  assert.equal(bea.attributes['aria-pressed'], 'true');
+  const [ana, bea] = fixture.elements.get('paid-totals').children;
+  assert.deepEqual(ana.children.map((child) => child.tagName), ['SPAN', 'SPAN', 'STRONG']);
+  assert.equal(ana.children[1].textContent, 'Ana with a very long name');
+  assert.equal(ana.children[2].textContent, '0.00 EUR');
+  assert.equal(bea.children[2].textContent, '10.00 EUR');
+  assert.equal(ana.listeners.click, undefined);
+  assert.equal(ana.children[0].listeners.click, undefined);
   fixture.setLanguage('es');
   fixture.view.refreshLanguage();
-  [ana, bea] = fixture.elements.get('paid-totals').children.map((item) => item.children[0]);
-  assert.equal(detail.textContent, 'Bea: 10,00 EUR');
-  assert.equal(bea.attributes['aria-pressed'], 'true');
-  bea.listeners.click();
-  assert.equal(detail.textContent, '');
-  assert.equal(bea.attributes['aria-pressed'], 'false');
-  ana.listeners.click();
-  await fixture.view.load({ groupId: 'group-2', kind: 'group' });
-  assert.equal(detail.textContent, '');
+  assert.equal(fixture.elements.get('paid-totals').children[1].children[2].textContent, '10,00 EUR');
   assert.deepEqual(fixture.errors, []);
 });
 

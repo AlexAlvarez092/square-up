@@ -13,7 +13,7 @@ function compareTransactions(a, b) {
 export function createGroupView({ groups, expenses, debtPayments, session, language, text, navigate, run, notify, showError, validateForm }) {
   const get = (id) => document.getElementById(id);
   const elements = Object.fromEntries([
-    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'paid-detail', 'debts-list', 'transactions-list',
+    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'debts-list', 'transactions-list',
     'toggle-debts', 'toggle-transactions',
     'new-debt-payment', 'debt-payment-heading', 'debt-payment-form', 'debt-payment-from',
     'debt-payment-to', 'debt-payment-amount', 'debt-payment-currency',
@@ -23,7 +23,6 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     'exchange-rate', 'payers-list', 'participants-list', 'split-mode',
   ].map((id) => [id, get(id)]));
   let state;
-  let selectedPaidMember;
   let sectionState = { debts: false, transactions: false };
   let recordingPayment = false;
   let version = 0;
@@ -141,24 +140,10 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     elements['paid-totals'].replaceChildren();
     const totals = paidTotals(items, members);
     const largestTotal = [...totals.values()].reduce((largest, total) => total > largest ? total : largest, 0n);
-    const paidButtons = new Map();
-    function renderPaidDetail() {
-      for (const [userId, button] of paidButtons) {
-        button.setAttribute('aria-pressed', String(userId === selectedPaidMember));
-      }
-      const selected = members.find((member) => member.user_id === selectedPaidMember);
-      elements['paid-detail'].textContent = selected
-        ? `${selected.display_name}: ${formatMoney(totals.get(selected.user_id), group.currency, language())}`
-        : '';
-    }
     for (const member of members) {
       const total = totals.get(member.user_id);
       const item = document.createElement('li');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'paid-chart__button';
       const formattedAmount = formatMoney(total, group.currency, language());
-      button.setAttribute('aria-label', `${member.display_name}: ${formattedAmount}`);
       const plot = document.createElement('span');
       plot.className = 'paid-chart__plot';
       plot.setAttribute('aria-hidden', 'true');
@@ -173,16 +158,9 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       const amount = document.createElement('strong');
       amount.className = 'paid-chart__label';
       amount.textContent = formattedAmount;
-      button.append(plot, name, amount);
-      button.addEventListener('click', () => {
-        selectedPaidMember = selectedPaidMember === member.user_id ? undefined : member.user_id;
-        renderPaidDetail();
-      });
-      paidButtons.set(member.user_id, button);
-      item.append(button);
+      item.append(plot, name, amount);
       elements['paid-totals'].append(item);
     }
-    renderPaidDetail();
 
     elements['debts-list'].replaceChildren();
     const payments = settlementPayments(totals, owedTotals(items, members), recordedPayments);
@@ -288,7 +266,6 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       if (request !== version) return;
       members.sort((a, b) => a.display_name.localeCompare(b.display_name, 'en') || a.user_id.localeCompare(b.user_id, 'en'));
       if (route.kind === 'group' && (!state || state.group.id !== group.id)) {
-        selectedPaidMember = undefined;
         restoreSections(group.id);
       }
       state = { group, members, items, recordedPayments, route };
