@@ -1,4 +1,4 @@
-import { unwrap } from './result.js';
+import { unwrap } from '../../shared/result.js';
 
 function requireMatchingPasswords(password, confirmPassword) {
   if (password !== confirmPassword) throw new Error('PASSWORD_MISMATCH');

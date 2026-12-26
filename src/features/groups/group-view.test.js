@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGroupView } from './group-view.js';
-import { messagesFor } from './messages.js';
+import { messagesFor } from '../../shared/messages.js';
 
 function setup(context, createPayment) {
   const elements = new Map();

@@ -1,12 +1,17 @@
 import { createClient } from '@aws-amplifygen3/backend-client-js';
-import { createAuth } from './auth.js';
-import { createDebtPayments } from './debt-payments.js';
-import { createExpenses } from './expenses.js';
-import { createGroups } from './groups.js';
-import { createGroupView } from './group-view.js';
-import { messagesFor, preferredLanguage } from './messages.js';
-import { createNotifications } from './notifications.js';
-import { createProfiles, profileInitial, readAvatar } from './profiles.js';
+import { createActionRunner } from './app/actions.js';
+import { groupRouteFor, isPlainLeftClick } from './app/navigation.js';
+import { createAuth } from './features/auth/auth.js';
+import { registerAuthForms } from './features/auth/auth-forms.js';
+import { createDebtPayments } from './features/debt-payments/debt-payments.js';
+import { createExpenses } from './features/expenses/expenses.js';
+import { createGroups } from './features/groups/groups.js';
+import { createGroupView } from './features/groups/group-view.js';
+import { messagesFor, preferredLanguage } from './shared/messages.js';
+import { createNotifications } from './shared/notifications.js';
+import { validateForm as validateFields } from './shared/forms.js';
+import { createProfiles } from './features/profile/profiles.js';
+import { createProfileView } from './features/profile/profile-view.js';
 import './style.css';
 
 const elements = Object.fromEntries(
@@ -162,11 +167,7 @@ function showPage() {
   const isPassword = window.location.pathname === '/profile/password';
   const isSignup = window.location.pathname === '/signup';
   const isGroupCreate = window.location.pathname === '/groups/new';
-  const match = /^\/groups\/([0-9a-f-]{36})(?:\/expenses\/(new|([0-9a-f-]{36})\/edit))?$/i
-    .exec(window.location.pathname);
-  const paymentMatch = /^\/groups\/([0-9a-f-]{36})\/payments\/new$/i.exec(window.location.pathname);
-  const groupRoute = paymentMatch ? { groupId: paymentMatch[1], kind: 'payment' }
-    : match ? { groupId: match[1], kind: match[2] ? 'expense' : 'group', expenseId: match[3] } : null;
+  const groupRoute = groupRouteFor(window.location.pathname);
   elements['login-page'].hidden = isSignup;
   elements['signup-page'].hidden = !isSignup;
   elements['profile-page'].hidden = !isProfile;
@@ -196,7 +197,7 @@ function navigate(path, replace = false) {
 
 for (const link of document.querySelectorAll('.brand, #profile-link, #change-password-link, #to-sign-in, #to-sign-up')) {
   link.addEventListener('click', (event) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     navigate(link.pathname);
   });
@@ -247,71 +248,18 @@ if (!url || !key) {
     debtPayments = createDebtPayments(backend);
   };
   refreshClients();
-  const buttons = document.querySelectorAll('button');
-
-  function setBusy(busy) {
-    for (const button of buttons) button.disabled = busy;
-    elements.language.disabled = busy;
-  }
-
   function showError(key, error) {
     console.error(text[key], error?.code ?? error);
     notifications.show(key, 'error');
   }
 
   function validateForm(form) {
-    for (const field of form.querySelectorAll('input, select')) {
-      let key;
-      if (field.validity.valueMissing || (field.required && field.type === 'text' && !field.value.trim())) {
-        key = 'requiredField';
-      } else if (field.validity.typeMismatch) {
-        key = 'invalidEmail';
-      } else if (field.validity.tooShort || (field.minLength > 0 && field.value && field.value.length < field.minLength)) {
-        key = 'passwordTooShort';
-      } else if (!field.validity.valid) {
-        key = 'invalidField';
-      }
-      if (key) {
-        field.setAttribute('aria-invalid', 'true');
-        field.focus();
-        notifications.show(key, 'error', { min: field.minLength });
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function showPasswordMismatch(error, field) {
-    if (error.message !== 'PASSWORD_MISMATCH') throw error;
-    field.setAttribute('aria-invalid', 'true');
-    field.focus();
-    notifications.show('passwordMismatch', 'error');
+    return validateFields(form, (...args) => notifications.show(...args));
   }
 
   for (const form of document.querySelectorAll('form')) {
     for (const event of ['input', 'change']) {
       form.addEventListener(event, ({ target }) => target.removeAttribute('aria-invalid'));
-    }
-  }
-
-  function showProfile(profile) {
-    elements['profile-name'].value = profile.display_name;
-    elements['profile-avatar'].hidden = !profile.avatar;
-    if (profile.avatar) elements['profile-avatar'].src = profile.avatar;
-    else elements['profile-avatar'].removeAttribute('src');
-    showAccount(currentSession.user, profile);
-  }
-
-  function showAccount(user, profile) {
-    const avatar = profile?.avatar;
-    elements['account-avatar'].hidden = !avatar;
-    elements['account-initial'].hidden = Boolean(avatar);
-    if (avatar) {
-      elements['account-avatar'].src = avatar;
-      elements['account-initial'].textContent = '';
-    } else {
-      elements['account-avatar'].removeAttribute('src');
-      elements['account-initial'].textContent = profileInitial(profile, user);
     }
   }
 
@@ -332,7 +280,7 @@ if (!url || !key) {
       title.href = `/groups/${group.id}`;
       title.textContent = `${group.name} (${group.currency})`;
       title.addEventListener('click', (event) => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!isPlainLeftClick(event)) return;
         event.preventDefault();
         navigate(title.pathname);
       });
@@ -349,11 +297,11 @@ if (!url || !key) {
       elements['signed-out'].hidden = Boolean(session);
       elements['signed-in'].hidden = !session;
       if (session) {
-        showAccount(session.user);
+        profileView.showAccount(session.user);
         elements.account.hidden = false;
         if (['/login', '/signup'].includes(window.location.pathname)) navigate('/', true);
         try {
-          showProfile(await profiles.getOrCreate(session.user));
+          profileView.showProfile(await profiles.getOrCreate(session.user));
         } catch (error) {
           showError('profileFailed', error);
         }
@@ -393,16 +341,18 @@ if (!url || !key) {
     }
   }
 
-  async function run(action, failureKey) {
-    setBusy(true);
-    try {
-      await action();
-    } catch (error) {
-      showError(failureKey, error);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const run = createActionRunner({ document, language: elements.language, showError });
+  const notify = (key, type) => notifications.show(key, type);
+  const profileView = createProfileView({
+    elements,
+    auth: () => auth,
+    profiles: () => profiles,
+    session: () => currentSession,
+    run,
+    notify,
+    showError,
+    validateForm,
+  });
 
   const groupView = createGroupView({
     groups: () => groups,
@@ -413,7 +363,7 @@ if (!url || !key) {
     text: () => text,
     navigate,
     run,
-    notify: (key, type) => notifications.show(key, type),
+    notify,
     showError,
     validateForm,
   });
@@ -428,90 +378,16 @@ if (!url || !key) {
   };
   refreshGroupLanguage = () => groupView.refreshLanguage();
 
-  elements['login-form'].addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!validateForm(event.currentTarget)) return;
-    run(async () => {
-      const { email, password } = Object.fromEntries(new FormData(elements['login-form']));
-      await auth.signIn(email, password);
-      notifications.show('signedIn', 'success');
-      elements['login-form'].reset();
-      await showSession();
-    }, 'signInFailed');
-  });
-
-  elements['signup-form'].addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!validateForm(event.currentTarget)) return;
-    run(async () => {
-      const { name, email, password, confirmPassword } = Object.fromEntries(new FormData(elements['signup-form']));
-      if (!name.trim()) throw new Error('Name is empty');
-      const callbackURL = new URL('/', window.location.origin);
-      const invitation = new URL(window.location.href).searchParams.get('invite');
-      if (invitation) callbackURL.searchParams.set('invite', invitation);
-      try {
-        await auth.signUp(name.trim(), email, password, confirmPassword, callbackURL.href);
-      } catch (error) {
-        showPasswordMismatch(error, elements['confirm-password']);
-        return;
-      }
-      elements['signup-form'].reset();
-      notifications.show('verifyEmail', 'info');
-    }, 'signUpFailed');
-  });
-
-  elements['sign-out'].addEventListener('click', () => {
-    closeAccountMenu();
-    run(async () => {
-      await auth.signOut();
-      notifications.show('signedOut', 'info');
-      currentSession = null;
-      navigate('/', true);
-      await showSession();
-    }, 'signOutFailed');
-  });
-
-  elements['profile-form'].addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!validateForm(event.currentTarget)) return;
-    run(async () => {
-      const session = await auth.session();
-      if (!session) throw new Error('No active session');
-      const file = elements.avatar.files[0];
-      let avatar;
-      try {
-        avatar = file ? await readAvatar(file) : undefined;
-      } catch (error) {
-        if (error.message === 'AVATAR_TYPE') {
-          showError('avatarType', error);
-          return;
-        }
-        if (error.message === 'AVATAR_SIZE') {
-          showError('avatarSize', error);
-          return;
-        }
-        throw error;
-      }
-      showProfile(await profiles.update(session.user.id, elements['profile-name'].value, avatar));
-      elements.avatar.value = '';
-      notifications.show('profileSaved', 'success');
-    }, 'profileFailed');
-  });
-
-  elements['password-form'].addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!validateForm(event.currentTarget)) return;
-    run(async () => {
-      const { currentPassword, newPassword, confirmPassword } = Object.fromEntries(new FormData(elements['password-form']));
-      try {
-        await auth.changePassword(currentPassword, newPassword, confirmPassword);
-      } catch (error) {
-        showPasswordMismatch(error, elements['confirm-new-password']);
-        return;
-      }
-      elements['password-form'].reset();
-      notifications.show('passwordChanged', 'success');
-    }, 'passwordChangeFailed');
+  registerAuthForms({
+    elements,
+    auth: () => auth,
+    navigate,
+    showSession,
+    clearSession: () => { currentSession = null; },
+    closeAccountMenu,
+    run,
+    notify,
+    validateForm,
   });
 
   elements['new-group'].addEventListener('click', () => navigate('/groups/new'));

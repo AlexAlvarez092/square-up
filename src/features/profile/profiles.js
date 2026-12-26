@@ -1,4 +1,4 @@
-import { unwrap } from './result.js';
+import { unwrap } from '../../shared/result.js';
 
 export function profileInitial(profile, user) {
   const name = profile?.display_name?.trim() || user.name?.trim() || user.email?.trim();

@@ -1,5 +1,5 @@
-import { listGroupRows } from './data.js';
-import { unwrap } from './result.js';
+import { listGroupRows } from '../../shared/data.js';
+import { unwrap } from '../../shared/result.js';
 
 const fields = 'id, group_id, description, currency, amount_cents, exchange_rate_cents, split_mode, payments, shares, created_at';
 

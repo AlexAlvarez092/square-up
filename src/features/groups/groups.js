@@ -1,5 +1,5 @@
-import { listAll } from './data.js';
-import { unwrap } from './result.js';
+import { listAll } from '../../shared/data.js';
+import { unwrap } from '../../shared/result.js';
 
 export function createGroups(backend, invitationClient) {
   return {
