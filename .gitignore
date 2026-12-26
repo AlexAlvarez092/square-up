@@ -1,2 +1,6 @@
 .github/
 .vscode/
+.secrets/
+node_modules/
+dist/
+amplify.local.json
