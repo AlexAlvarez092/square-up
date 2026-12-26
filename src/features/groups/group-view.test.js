@@ -109,7 +109,7 @@ test('edits or deletes recorded payments after confirmation and recalculates deb
   assert.deepEqual(prompts, ['Delete this debt payment?', 'Delete this debt payment?']);
   assert.deepEqual(fixture.removedPayments, [['group-1', 'payment-1']]);
   assert.equal(fixture.elements.get('debts-list').children[0].children[0].children[0].textContent,
-    'Ana pays Bea: 10.00 EUR');
+    'Ana pays Bea: 10.00 €');
   assert.deepEqual(fixture.notifications, [['debtPaymentDeleted', 'success']]);
   assert.deepEqual(fixture.errors, []);
 });
@@ -216,12 +216,12 @@ test('shows proportional paid bars with exact localized totals and zero-paying m
   assert.equal(celia.children[0].children[0].style['--paid-height'], '0%');
   assert.equal(celia.children[0].attributes['aria-hidden'], 'true');
   assert.equal(ana.children[1].textContent, 'Ana');
-  assert.equal(ana.children[2].textContent, '10,00 EUR');
-  assert.equal(bea.children[2].textContent, '40,00 EUR');
-  assert.equal(celia.children[2].textContent, '0,00 EUR');
+  assert.equal(ana.children[2].textContent, '10,00 €');
+  assert.equal(bea.children[2].textContent, '40,00 €');
+  assert.equal(celia.children[2].textContent, '0,00 €');
   const expense = fixture.elements.get('transactions-list').children[0];
   assert.equal(expense.children[0].children[0].textContent, 'Dinner (Ana, Bea)');
-  assert.equal(expense.children[0].children[1].textContent, '50,00 EUR');
+  assert.equal(expense.children[0].children[1].textContent, '50,00 €');
   assert.equal(expense.children.length, 3);
   assert.deepEqual(fixture.errors, []);
 });
@@ -233,7 +233,7 @@ test('shows zero-height bars when nobody has paid', async (context) => {
   assert.equal(items.length, 2);
   for (const item of items) {
     assert.equal(item.children[0].children[0].style['--paid-height'], '0%');
-    assert.equal(item.children[2].textContent, '0.00 EUR');
+    assert.equal(item.children[2].textContent, '0.00 €');
   }
   assert.deepEqual(fixture.errors, []);
 });
@@ -249,13 +249,13 @@ test('shows non-interactive names and amounts below the bars', async (context) =
   const [ana, bea] = fixture.elements.get('paid-totals').children;
   assert.deepEqual(ana.children.map((child) => child.tagName), ['SPAN', 'SPAN', 'STRONG']);
   assert.equal(ana.children[1].textContent, 'Ana with a very long name');
-  assert.equal(ana.children[2].textContent, '0.00 EUR');
-  assert.equal(bea.children[2].textContent, '10.00 EUR');
+  assert.equal(ana.children[2].textContent, '0.00 €');
+  assert.equal(bea.children[2].textContent, '10.00 €');
   assert.equal(ana.listeners.click, undefined);
   assert.equal(ana.children[0].listeners.click, undefined);
   fixture.setLanguage('es');
   fixture.view.refreshLanguage();
-  assert.equal(fixture.elements.get('paid-totals').children[1].children[2].textContent, '10,00 EUR');
+  assert.equal(fixture.elements.get('paid-totals').children[1].children[2].textContent, '10,00 €');
   assert.deepEqual(fixture.errors, []);
 });
 
@@ -278,7 +278,7 @@ test('combines expenses and payments by creation time, including sub-millisecond
   await fixture.view.load({ groupId: 'group-1', kind: 'group' });
   const [lunch, payment, dinner] = fixture.elements.get('transactions-list').children;
   assert.equal(lunch.children[0].children[0].textContent, 'Lunch (Bea)');
-  assert.equal(lunch.children[0].children[1].textContent, '10.00 EUR');
+  assert.equal(lunch.children[0].children[1].textContent, '10.00 €');
   assert.equal(lunch.children[1].attributes.datetime, '2026-01-02T00:00:00Z');
   assert.equal(payment.children[0].children[1].textContent, 'Ana → Bea');
   assert.equal(payment.children[1].attributes.datetime, '2026-01-01T00:00:00.000900Z');
@@ -299,7 +299,7 @@ test('shows an empty transactions message only when there are no payments or exp
   fixture.view.refreshLanguage();
   const transactions = fixture.elements.get('transactions-list').children;
   assert.equal(transactions.length, 1);
-  assert.equal(transactions[0].children[0].children[0].textContent, 'Ana pagó a Bea: 4,00 EUR');
+  assert.equal(transactions[0].children[0].children[0].textContent, 'Ana pagó a Bea: 4,00 €');
 });
 
 test('marks a suggested debt paid directly and prevents duplicate clicks', async (context) => {
@@ -326,7 +326,7 @@ test('marks a suggested debt paid directly and prevents duplicate clicks', async
   await first;
   assert.equal(fixture.elements.get('debts-list').children[0].textContent, 'There are no outstanding debts.');
   const history = fixture.elements.get('transactions-list').children[0];
-  assert.equal(history.children[0].children[0].textContent, 'Ana paid Bea: 10.00 EUR');
+  assert.equal(history.children[0].children[0].textContent, 'Ana paid Bea: 10.00 €');
   assert.equal(history.children[0].children[1].textContent, 'Ana → Bea');
   assert.equal(history.children[1].attributes.datetime, '2026-01-01T00:00:00Z');
   assert.deepEqual(fixture.notifications, [['debtPaymentSaved', 'success']]);
@@ -342,7 +342,7 @@ test('reports a failed direct payment and allows retrying', async (context) => {
   await button.listeners.click();
   assert.deepEqual(fixture.errors, [['debtPaymentSaveFailed', 'unavailable']]);
   assert.equal(button.disabled, false);
-  assert.equal(fixture.elements.get('debts-list').children[0].children[0].children[0].textContent, 'Ana pays Bea: 10.00 EUR');
+  assert.equal(fixture.elements.get('debts-list').children[0].children[0].children[0].textContent, 'Ana pays Bea: 10.00 €');
 });
 
 test('preserves payment currencies and localizes the accessible text and icon actions', async (context) => {
@@ -357,9 +357,9 @@ test('preserves payment currencies and localizes the accessible text and icon ac
   fixture.view.refreshLanguage();
 
   const history = fixture.elements.get('transactions-list').children[0];
-  assert.equal(history.children[0].children[0].textContent, 'Ana pagó a Bea: 4,00 USD (8,00 EUR)');
+  assert.equal(history.children[0].children[0].textContent, 'Ana pagó a Bea: 4,00 $ USD (8,00 €)');
   assert.equal(history.children[0].children[1].textContent, 'Ana → Bea');
-  assert.equal(history.children[0].children[2].textContent, '4,00 USD (8,00 EUR)');
+  assert.equal(history.children[0].children[2].textContent, '4,00 $ USD (8,00 €)');
   assert.equal(history.children[1].attributes.datetime, '2026-01-01T00:00:00Z');
   assert.equal(history.children[2].children[0].attributes['aria-label'], 'Editar pago de deuda');
   assert.equal(history.children[2].children[1].attributes['aria-label'], 'Borrar pago de deuda');

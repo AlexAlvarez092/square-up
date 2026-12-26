@@ -13,7 +13,7 @@ function compareTransactions(a, b) {
 export function createGroupView({ groups, expenses, debtPayments, session, language, text, navigate, run, notify, showError, validateForm }) {
   const get = (id) => document.getElementById(id);
   const elements = Object.fromEntries([
-    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'debts-list', 'transactions-list',
+    'group-title', 'copy-invitation', 'paid-totals', 'debts-list', 'transactions-list',
     'toggle-debts', 'toggle-transactions',
     'new-debt-payment', 'debt-payment-heading', 'debt-payment-form', 'debt-payment-from',
     'debt-payment-to', 'debt-payment-amount', 'debt-payment-currency',
@@ -26,7 +26,7 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
   let sectionState = { debts: false, transactions: false };
   let recordingPayment = false;
   let version = 0;
-  const formOptions = { elements, getState: () => state, session, text, navigate, run, notify, validateForm };
+  const formOptions = { elements, getState: () => state, session, language, text, navigate, run, notify, validateForm };
   const expenseForm = createExpenseForm({ ...formOptions, expenses });
   const debtPaymentForm = createDebtPaymentForm({ ...formOptions, debtPayments });
 
@@ -134,7 +134,6 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
   function renderGroup() {
     const { group, members, items, recordedPayments } = state;
     elements['group-title'].textContent = group.name;
-    elements['group-currency'].textContent = `${text().currency}: ${group.currency}`;
     elements['copy-invitation'].hidden = group.creator_id !== session().user.id;
     renderSections();
     elements['paid-totals'].replaceChildren();

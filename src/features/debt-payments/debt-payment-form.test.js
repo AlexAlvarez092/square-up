@@ -17,7 +17,7 @@ test('validates and records a manual payment with currency conversion', async (c
   };
   const form = createDebtPaymentForm({
     elements, getState: () => state, session: () => ({ user: { id: 'a' } }),
-    text: () => messagesFor('en'), navigate: (path) => paths.push(path), run: runner.run,
+    language: () => 'en', text: () => messagesFor('en'), navigate: (path) => paths.push(path), run: runner.run,
     notify: (...args) => notifications.push(args), validateForm: () => true,
     debtPayments: () => ({ create: async (...args) => saved.push(args) }),
   });
@@ -59,7 +59,7 @@ test('preloads and updates all payment fields without losing amount precision', 
   };
   const form = createDebtPaymentForm({
     elements, getState: () => state, session: () => ({ user: { id: 'a' } }),
-    text: () => messagesFor('en'), navigate: (path) => paths.push(path), run: runner.run,
+    language: () => 'en', text: () => messagesFor('en'), navigate: (path) => paths.push(path), run: runner.run,
     notify: (...args) => notifications.push(args), validateForm: () => true,
     debtPayments: () => ({ update: async (...args) => updates.push(args) }),
   });
@@ -114,7 +114,7 @@ test('reports failed updates without navigating away', async (context) => {
   };
   const form = createDebtPaymentForm({
     elements, getState: () => state, session: () => ({ user: { id: 'a' } }),
-    text: () => messagesFor('en'), navigate: (path) => paths.push(path),
+    language: () => 'en', text: () => messagesFor('en'), navigate: (path) => paths.push(path),
     run: (action, key) => { pending = action().catch((error) => errors.push([key, error.message])); },
     notify: () => assert.fail('Unexpected success notification'),
     validateForm: () => true,

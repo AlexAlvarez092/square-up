@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { equalShares, formatMoney, owedTotals, paidTotals, parseCents, settlementPayments } from './money.js';
+import { equalShares, formatCurrency, formatCurrencyOption, formatMoney, owedTotals, paidTotals, parseCents, settlementPayments } from './money.js';
 
 const members = [
   { user_id: 'b', display_name: 'Bea' },
@@ -11,9 +11,22 @@ const members = [
 test('parses and displays exact amounts with at most two decimal places', () => {
   assert.equal(parseCents('12,30'), 1230n);
   assert.equal(parseCents('2'), 200n);
-  assert.equal(formatMoney(1230n, 'EUR', 'es'), '12,30 EUR');
+  assert.equal(formatMoney(1230n, 'EUR', 'es'), '12,30 €');
   assert.throws(() => parseCents('1.005'), /INVALID_AMOUNT/);
   assert.throws(() => parseCents('-1'), /INVALID_AMOUNT/);
+});
+
+test('shows localized currency symbols while distinguishing shared symbols and preserving cents', () => {
+  assert.equal(formatMoney(9007199254740991n, 'EUR', 'en'), '90,071,992,547,409.91 €');
+  assert.equal(formatMoney(1230n, 'USD', 'en'), '12.30 $ USD');
+  assert.equal(formatMoney(1230n, 'CAD', 'es'), '12,30 $ CAD');
+  assert.equal(formatCurrency('EUR', 'es'), '€');
+  assert.equal(formatCurrency('USD', 'en'), '$ USD');
+  assert.equal(formatCurrencyOption('EUR', 'es'), '€ — EUR');
+  assert.equal(formatCurrencyOption('USD', 'en'), '$ — USD');
+  assert.equal(formatCurrencyOption('CAD', 'en'), '$ — CAD');
+  assert.equal(formatCurrency('XTS', 'en'), 'XTS');
+  assert.equal(formatCurrencyOption('XTS', 'en'), 'XTS');
 });
 
 test('splits an uneven amount alphabetically without losing cents', () => {

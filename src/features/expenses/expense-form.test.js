@@ -17,7 +17,7 @@ test('creates an equally shared expense and returns to its group', async (contex
   };
   const form = createExpenseForm({
     elements, getState: () => state, session: () => ({ user: { id: 'a' } }),
-    text: () => messagesFor('en'), navigate: (path) => paths.push(path), run: runner.run,
+    language: () => 'en', text: () => messagesFor('en'), navigate: (path) => paths.push(path), run: runner.run,
     notify: (...args) => notifications.push(args), validateForm: () => true,
     expenses: () => ({ save: async (...args) => saved.push(args) }),
   });
@@ -61,7 +61,7 @@ test('initializes unselected payers to zero when editing without changing saved 
   };
   const form = createExpenseForm({
     elements, getState: () => state, session: () => ({ user: { id: 'a' } }),
-    text: () => messagesFor('en'), navigate: () => {}, run: () => {},
+    language: () => 'en', text: () => messagesFor('en'), navigate: () => {}, run: () => {},
     notify: () => {}, validateForm: () => true, expenses: () => ({}),
   });
   form.render({

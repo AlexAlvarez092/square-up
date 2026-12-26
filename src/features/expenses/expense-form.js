@@ -1,7 +1,7 @@
 import { equalShares, formatInputAmount, parseCents } from '../../shared/money.js';
 import { readAmountAndRate, updateExchangeRate } from '../../shared/money-input.js';
 
-export function createExpenseForm({ elements, getState, session, text, navigate, run, notify, validateForm, expenses }) {
+export function createExpenseForm({ elements, getState, session, language, text, navigate, run, notify, validateForm, expenses }) {
   function refreshExchangeRate() {
     const state = getState();
     if (!state) return;
@@ -11,6 +11,7 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
       label: elements['exchange-rate-label'],
       currency: elements['expense-currency'].value,
       groupCurrency: state.group.currency,
+      language: language(),
       text: text(),
     });
   }

@@ -1,7 +1,7 @@
 import { formatInputAmount } from '../../shared/money.js';
 import { readAmountAndRate, updateExchangeRate } from '../../shared/money-input.js';
 
-export function createDebtPaymentForm({ elements, getState, session, text, navigate, run, notify, validateForm, debtPayments }) {
+export function createDebtPaymentForm({ elements, getState, session, language, text, navigate, run, notify, validateForm, debtPayments }) {
   function refreshExchangeRate() {
     const state = getState();
     if (!state) return;
@@ -11,6 +11,7 @@ export function createDebtPaymentForm({ elements, getState, session, text, navig
       label: elements['debt-payment-exchange-rate-label'],
       currency: elements['debt-payment-currency'].value,
       groupCurrency: state.group.currency,
+      language: language(),
       text: text(),
     });
   }

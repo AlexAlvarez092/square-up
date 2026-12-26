@@ -261,9 +261,20 @@ h2 {
   margin-bottom: 1.75rem;
 }
 
-.group-heading p {
-  margin: 0.45rem 0 0;
-  color: #486474;
+#copy-invitation[data-icon] {
+  display: inline-flex;
+  gap: 0.5rem;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+}
+
+#copy-invitation[data-icon]::before {
+  position: static;
+  flex: 0 0 1.25rem;
+  margin: 0;
 }
 
 #copy-invitation,

@@ -8,6 +8,7 @@ import { createExpenses } from './features/expenses/expenses.js';
 import { createGroups } from './features/groups/groups.js';
 import { createGroupView } from './features/groups/group-view.js';
 import { labelIconButton } from './shared/icon-button.js';
+import { formatCurrency, formatCurrencyOption } from './shared/money.js';
 import { messagesFor, preferredLanguage } from './shared/messages.js';
 import { createNotifications } from './shared/notifications.js';
 import { validateForm as validateFields } from './shared/forms.js';
@@ -113,6 +114,10 @@ let refreshGroupLanguage = () => {};
 let changeGroupRoute = () => {};
 const notifications = createNotifications(elements.notifications, () => text);
 
+function renderGroupName(link) {
+  link.textContent = `${link.dataset.groupName} (${formatCurrency(link.dataset.groupCurrency, language)})`;
+}
+
 function applyLanguage() {
   document.documentElement.lang = language;
   elements.language.value = language;
@@ -124,6 +129,12 @@ function applyLanguage() {
   }
   elements['expense-description'].placeholder = text.descriptionPlaceholder;
   elements.currency.options[0].textContent = text.selectCurrency;
+  for (const select of [elements.currency, elements['expense-currency'], elements['debt-payment-currency']]) {
+    for (const option of select.options) {
+      if (option.value) option.textContent = formatCurrencyOption(option.value, language);
+    }
+  }
+  for (const link of elements['groups-list'].querySelectorAll('[data-group-currency]')) renderGroupName(link);
   for (const element of document.querySelectorAll('[data-message]')) {
     element.textContent = text[element.dataset.message];
   }
@@ -133,9 +144,9 @@ function applyLanguage() {
 
 elements.currency.add(new Option(text.selectCurrency, ''));
 for (const currency of Intl.supportedValuesOf('currency')) {
-  elements.currency.add(new Option(currency, currency));
-  elements['expense-currency'].add(new Option(currency, currency));
-  elements['debt-payment-currency'].add(new Option(currency, currency));
+  elements.currency.add(new Option(formatCurrencyOption(currency, language), currency));
+  elements['expense-currency'].add(new Option(formatCurrencyOption(currency, language), currency));
+  elements['debt-payment-currency'].add(new Option(formatCurrencyOption(currency, language), currency));
 }
 applyLanguage();
 if (languageStorageError) notifications.show('languageSaveFailed', 'error');
@@ -280,7 +291,9 @@ if (!url || !key) {
       const item = document.createElement('li');
       const title = document.createElement('a');
       title.href = `/groups/${group.id}`;
-      title.textContent = `${group.name} (${group.currency})`;
+      title.dataset.groupName = group.name;
+      title.dataset.groupCurrency = group.currency;
+      renderGroupName(title);
       title.addEventListener('click', (event) => {
         if (!isPlainLeftClick(event)) return;
         event.preventDefault();

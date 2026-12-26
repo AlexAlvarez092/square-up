@@ -1,4 +1,4 @@
-import { parseCents } from './money.js';
+import { formatCurrency, parseCents } from './money.js';
 
 export function readAmountAndRate(amountValue, currency, groupCurrency, rateValue) {
   const amount = parseCents(amountValue);
@@ -7,10 +7,12 @@ export function readAmountAndRate(amountValue, currency, groupCurrency, rateValu
   return { amount, rate };
 }
 
-export function updateExchangeRate({ field, input, label, currency, groupCurrency, text }) {
+export function updateExchangeRate({ field, input, label, currency, groupCurrency, language, text }) {
   const differs = currency !== groupCurrency;
   field.hidden = !differs;
   input.disabled = !differs;
   input.required = differs;
-  label.textContent = text.exchangeRate.replace('{from}', currency).replace('{to}', groupCurrency);
+  label.textContent = text.exchangeRate
+    .replace('{from}', formatCurrency(currency, language))
+    .replace('{to}', formatCurrency(groupCurrency, language));
 }
