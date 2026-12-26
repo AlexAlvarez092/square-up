@@ -30,7 +30,7 @@ function setup(context, createPayment, overrides = {}) {
   };
   globalThis.window = {
     location: { pathname: '/groups/group-1' },
-    confirm: () => true,
+    confirm: overrides.confirm ?? (() => true),
     sessionStorage: overrides.sessionStorage ?? {
       getItem: (key) => storedSections.get(key) ?? null,
       setItem: (key, value) => storedSections.set(key, value),
@@ -46,6 +46,7 @@ function setup(context, createPayment, overrides = {}) {
   const errors = [];
   const paths = [];
   const removed = [];
+  const removedPayments = [];
   let language = 'en';
   const view = createGroupView({
     groups: () => ({
@@ -60,7 +61,16 @@ function setup(context, createPayment, overrides = {}) {
       }],
       remove: async (...args) => removed.push(args),
     }),
-    debtPayments: () => ({ list: async () => payments, create: createPayment(payments) }),
+    debtPayments: () => ({
+      list: async () => payments,
+      create: createPayment(payments),
+      remove: async (groupId, paymentId) => {
+        if (overrides.removePayment) await overrides.removePayment(groupId, paymentId);
+        removedPayments.push([groupId, paymentId]);
+        const index = payments.findIndex((payment) => payment.id === paymentId);
+        if (index !== -1) payments.splice(index, 1);
+      },
+    }),
     session: () => ({ user: { id: 'a' } }),
     language: () => language,
     text: () => messagesFor(language),
@@ -72,8 +82,57 @@ function setup(context, createPayment, overrides = {}) {
     showError: (key, error) => errors.push([key, error.message]),
     validateForm: () => true,
   });
-  return { view, elements, notifications, errors, paths, payments, removed, setLanguage(value) { language = value; } };
+  return { view, elements, notifications, errors, paths, payments, removed, removedPayments, setLanguage(value) { language = value; } };
 }
+
+test('edits or deletes recorded payments after confirmation and recalculates debts', async (context) => {
+  let confirmed = false;
+  const prompts = [];
+  const fixture = setup(context, () => async () => {}, {
+    confirm: (message) => { prompts.push(message); return confirmed; },
+  });
+  fixture.payments.push({
+    id: 'payment-1', from_user_id: 'a', to_user_id: 'b', amount_cents: '400', currency: 'EUR',
+    exchange_rate_cents: '100', created_at: '2026-01-01T00:00:00Z',
+  });
+  await fixture.view.load({ groupId: 'group-1', kind: 'group' });
+  const actions = fixture.elements.get('transactions-list').children[0].children[2];
+  assert.equal(actions.children[0].attributes['aria-label'], 'Edit debt payment');
+  assert.equal(actions.children[1].attributes['aria-label'], 'Delete debt payment');
+  actions.children[0].listeners.click();
+  assert.deepEqual(fixture.paths, ['/groups/group-1/payments/payment-1/edit']);
+  await actions.children[1].listeners.click();
+  assert.deepEqual(fixture.removedPayments, []);
+  confirmed = true;
+  await actions.children[1].listeners.click();
+  assert.deepEqual(prompts, ['Delete this debt payment?', 'Delete this debt payment?']);
+  assert.deepEqual(fixture.removedPayments, [['group-1', 'payment-1']]);
+  assert.equal(fixture.elements.get('debts-list').children[0].children[0].children[0].textContent,
+    'Ana pays Bea: 10.00 EUR');
+  assert.deepEqual(fixture.notifications, [['debtPaymentDeleted', 'success']]);
+  assert.deepEqual(fixture.errors, []);
+});
+
+test('reports payment deletion errors without removing the payment', async (context) => {
+  const fixture = setup(context, () => async () => {}, {
+    removePayment: async () => { throw new Error('unavailable'); },
+  });
+  fixture.payments.push({
+    id: 'payment-1', from_user_id: 'a', to_user_id: 'b', amount_cents: '400', currency: 'EUR',
+    exchange_rate_cents: '100', created_at: '2026-01-01T00:00:00Z',
+  });
+  await fixture.view.load({ groupId: 'group-1', kind: 'group' });
+  await fixture.elements.get('transactions-list').children[0].children[2].children[1].listeners.click();
+  assert.equal(fixture.payments.length, 1);
+  assert.deepEqual(fixture.errors, [['debtPaymentDeleteFailed', 'unavailable']]);
+});
+
+test('rejects an edit route for a missing payment', async (context) => {
+  const fixture = setup(context, () => async () => {});
+  await fixture.view.load({ groupId: 'group-1', kind: 'payment', paymentId: 'missing' });
+  assert.deepEqual(fixture.errors, [['groupLoadFailed', 'DEBT_PAYMENT_NOT_FOUND']]);
+  assert.deepEqual(fixture.paths, ['/']);
+});
 
 test('collapses sections initially and remembers independent states per group during the session', async (context) => {
   const fixture = setup(context, () => async () => {});
@@ -133,7 +192,7 @@ test('reports session storage failures while keeping section controls usable', a
   ]);
 });
 
-test('shows proportional paid bubbles with exact localized totals and zero-paying members', async (context) => {
+test('shows proportional paid bars with exact localized totals and zero-paying members', async (context) => {
   const fixture = setup(context, () => async () => {}, {
     members: [
       { user_id: 'a', display_name: 'Ana' },
@@ -151,14 +210,16 @@ test('shows proportional paid bubbles with exact localized totals and zero-payin
   fixture.setLanguage('es');
   fixture.view.refreshLanguage();
   const [ana, bea, celia] = fixture.elements.get('paid-totals').children;
-  assert.equal(ana.children[0].style['--bubble-size'], '4.5rem');
-  assert.equal(bea.children[0].style['--bubble-size'], '9rem');
-  assert.equal(celia.children[0].style['--bubble-size'], '3rem');
-  assert.equal(celia.children[0].attributes['aria-hidden'], 'true');
-  assert.equal(ana.children[1].textContent, 'Ana');
-  assert.equal(ana.children[2].textContent, '10,00 EUR');
-  assert.equal(bea.children[2].textContent, '40,00 EUR');
-  assert.equal(celia.children[2].textContent, '0,00 EUR');
+  const [anaButton, beaButton, celiaButton] = [ana, bea, celia].map((item) => item.children[0]);
+  assert.equal(anaButton.children[0].children[0].style['--paid-height'], '25%');
+  assert.equal(beaButton.children[0].children[0].style['--paid-height'], '100%');
+  assert.equal(celiaButton.children[0].children[0].style['--paid-height'], '0%');
+  assert.equal(celiaButton.children[0].attributes['aria-hidden'], 'true');
+  assert.equal(anaButton.attributes['aria-label'], 'Ana: 10,00 EUR');
+  assert.equal(anaButton.children[1].textContent, 'Ana');
+  assert.equal(anaButton.children[2].textContent, '10,00 EUR');
+  assert.equal(beaButton.children[2].textContent, '40,00 EUR');
+  assert.equal(celiaButton.children[2].textContent, '0,00 EUR');
   const expense = fixture.elements.get('transactions-list').children[0];
   assert.equal(expense.children[0].children[0].textContent, 'Dinner (Ana, Bea)');
   assert.equal(expense.children[0].children[1].textContent, '50,00 EUR');
@@ -166,15 +227,48 @@ test('shows proportional paid bubbles with exact localized totals and zero-payin
   assert.deepEqual(fixture.errors, []);
 });
 
-test('shows minimum bubbles when nobody has paid', async (context) => {
+test('shows zero-height bars when nobody has paid', async (context) => {
   const fixture = setup(context, () => async () => {}, { items: [] });
   await fixture.view.load({ groupId: 'group-1', kind: 'group' });
   const items = fixture.elements.get('paid-totals').children;
   assert.equal(items.length, 2);
   for (const item of items) {
-    assert.equal(item.children[0].style['--bubble-size'], '3rem');
-    assert.equal(item.children[2].textContent, '0.00 EUR');
+    assert.equal(item.children[0].children[0].children[0].style['--paid-height'], '0%');
+    assert.equal(item.children[0].children[2].textContent, '0.00 EUR');
   }
+  assert.deepEqual(fixture.errors, []);
+});
+
+test('shows and updates complete bar details when selected', async (context) => {
+  const fixture = setup(context, () => async () => {}, {
+    members: [
+      { user_id: 'a', display_name: 'Ana with a very long name' },
+      { user_id: 'b', display_name: 'Bea' },
+    ],
+  });
+  await fixture.view.load({ groupId: 'group-1', kind: 'group' });
+  let [ana, bea] = fixture.elements.get('paid-totals').children.map((item) => item.children[0]);
+  const detail = fixture.elements.get('paid-detail');
+  assert.equal(detail.textContent, '');
+  assert.equal(ana.attributes['aria-pressed'], 'false');
+  ana.listeners.click();
+  assert.equal(detail.textContent, 'Ana with a very long name: 0.00 EUR');
+  assert.equal(ana.attributes['aria-pressed'], 'true');
+  bea.listeners.click();
+  assert.equal(detail.textContent, 'Bea: 10.00 EUR');
+  assert.equal(ana.attributes['aria-pressed'], 'false');
+  assert.equal(bea.attributes['aria-pressed'], 'true');
+  fixture.setLanguage('es');
+  fixture.view.refreshLanguage();
+  [ana, bea] = fixture.elements.get('paid-totals').children.map((item) => item.children[0]);
+  assert.equal(detail.textContent, 'Bea: 10,00 EUR');
+  assert.equal(bea.attributes['aria-pressed'], 'true');
+  bea.listeners.click();
+  assert.equal(detail.textContent, '');
+  assert.equal(bea.attributes['aria-pressed'], 'false');
+  ana.listeners.click();
+  await fixture.view.load({ groupId: 'group-2', kind: 'group' });
+  assert.equal(detail.textContent, '');
   assert.deepEqual(fixture.errors, []);
 });
 
@@ -280,6 +374,8 @@ test('preserves payment currencies and localizes the accessible text and icon ac
   assert.equal(history.children[0].children[1].textContent, 'Ana → Bea');
   assert.equal(history.children[0].children[2].textContent, '4,00 USD (8,00 EUR)');
   assert.equal(history.children[1].attributes.datetime, '2026-01-01T00:00:00Z');
+  assert.equal(history.children[2].children[0].attributes['aria-label'], 'Editar pago de deuda');
+  assert.equal(history.children[2].children[1].attributes['aria-label'], 'Borrar pago de deuda');
   const actions = fixture.elements.get('transactions-list').children[1].children[2];
   assert.equal(actions.children[0].attributes['aria-label'], 'Editar gasto');
   assert.equal(actions.children[1].attributes['aria-label'], 'Borrar gasto');

@@ -13,9 +13,9 @@ function compareTransactions(a, b) {
 export function createGroupView({ groups, expenses, debtPayments, session, language, text, navigate, run, notify, showError, validateForm }) {
   const get = (id) => document.getElementById(id);
   const elements = Object.fromEntries([
-    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'debts-list', 'transactions-list',
+    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'paid-detail', 'debts-list', 'transactions-list',
     'toggle-debts', 'toggle-transactions',
-    'new-debt-payment', 'debt-payment-form', 'debt-payment-from',
+    'new-debt-payment', 'debt-payment-heading', 'debt-payment-form', 'debt-payment-from',
     'debt-payment-to', 'debt-payment-amount', 'debt-payment-currency',
     'debt-payment-exchange-rate-field', 'debt-payment-exchange-rate-label', 'debt-payment-exchange-rate',
     'new-expense', 'expense-heading', 'expense-form', 'expense-description',
@@ -23,6 +23,7 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     'exchange-rate', 'payers-list', 'participants-list', 'split-mode',
   ].map((id) => [id, get(id)]));
   let state;
+  let selectedPaidMember;
   let sectionState = { debts: false, transactions: false };
   let recordingPayment = false;
   let version = 0;
@@ -82,6 +83,26 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     return date;
   }
 
+  function transactionActions({ groupId, editKey, deleteKey, confirmKey, deletedKey, deleteFailedKey, editPath, remove }) {
+    const edit = iconButton(editKey, 'edit');
+    edit.addEventListener('click', () => navigate(editPath));
+    const deleteButton = iconButton(deleteKey, 'delete');
+    deleteButton.addEventListener('click', () => {
+      if (!window.confirm(text()[confirmKey])) return;
+      return run(async () => {
+        await remove();
+        notify(deletedKey, 'success');
+        if (window.location.pathname === `/groups/${groupId}`) {
+          await load({ groupId, kind: 'group' });
+        }
+      }, deleteFailedKey);
+    });
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(edit, deleteButton);
+    return actions;
+  }
+
   function sectionStorageKey(groupId) {
     return `squareup.group-sections.${groupId}`;
   }
@@ -120,23 +141,48 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     elements['paid-totals'].replaceChildren();
     const totals = paidTotals(items, members);
     const largestTotal = [...totals.values()].reduce((largest, total) => total > largest ? total : largest, 0n);
+    const paidButtons = new Map();
+    function renderPaidDetail() {
+      for (const [userId, button] of paidButtons) {
+        button.setAttribute('aria-pressed', String(userId === selectedPaidMember));
+      }
+      const selected = members.find((member) => member.user_id === selectedPaidMember);
+      elements['paid-detail'].textContent = selected
+        ? `${selected.display_name}: ${formatMoney(totals.get(selected.user_id), group.currency, language())}`
+        : '';
+    }
     for (const member of members) {
       const total = totals.get(member.user_id);
       const item = document.createElement('li');
-      const bubble = document.createElement('span');
-      bubble.className = 'paid-bubble';
-      bubble.setAttribute('aria-hidden', 'true');
-      bubble.textContent = Array.from(member.display_name.trim())[0] ?? '';
-      const ratio = largestTotal === 0n ? 0 : Number(total * 1000000n / largestTotal) / 1000000;
-      bubble.style.setProperty('--bubble-size', `${Math.max(3, 9 * Math.sqrt(ratio))}rem`);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'paid-chart__button';
+      const formattedAmount = formatMoney(total, group.currency, language());
+      button.setAttribute('aria-label', `${member.display_name}: ${formattedAmount}`);
+      const plot = document.createElement('span');
+      plot.className = 'paid-chart__plot';
+      plot.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('span');
+      bar.className = 'paid-chart__bar';
+      const height = largestTotal === 0n ? 0 : Number(total) / Number(largestTotal) * 100;
+      bar.style.setProperty('--paid-height', `${height}%`);
+      plot.append(bar);
       const name = document.createElement('span');
-      name.className = 'paid-member';
+      name.className = 'paid-chart__label';
       name.textContent = member.display_name;
       const amount = document.createElement('strong');
-      amount.textContent = formatMoney(total, group.currency, language());
-      item.append(bubble, name, amount);
+      amount.className = 'paid-chart__label';
+      amount.textContent = formattedAmount;
+      button.append(plot, name, amount);
+      button.addEventListener('click', () => {
+        selectedPaidMember = selectedPaidMember === member.user_id ? undefined : member.user_id;
+        renderPaidDetail();
+      });
+      paidButtons.set(member.user_id, button);
+      item.append(button);
       elements['paid-totals'].append(item);
     }
+    renderPaidDetail();
 
     elements['debts-list'].replaceChildren();
     const payments = settlementPayments(totals, owedTotals(items, members), recordedPayments);
@@ -192,7 +238,17 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
           amount += ` (${formatMoney(convertCents(payment.amount_cents, payment.exchange_rate_cents), group.currency, language())})`;
         }
         item.append(paymentFlow('recordedDebtPayment', payment.from_user_id, payment.to_user_id, amount),
-          transactionDate(payment.created_at));
+          transactionDate(payment.created_at),
+          transactionActions({
+            groupId: group.id,
+            editKey: 'editDebtPayment',
+            deleteKey: 'deleteDebtPayment',
+            confirmKey: 'confirmDeleteDebtPayment',
+            deletedKey: 'debtPaymentDeleted',
+            deleteFailedKey: 'debtPaymentDeleteFailed',
+            editPath: `/groups/${group.id}/payments/${payment.id}/edit`,
+            remove: () => debtPayments().remove(group.id, payment.id),
+          }));
         elements['transactions-list'].append(item);
         continue;
       }
@@ -206,23 +262,16 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       amount.textContent = formatMoney(expense.amount_cents, expense.currency, language());
       summary.append(description, amount);
       item.append(summary, transactionDate(expense.created_at));
-      const edit = iconButton('editExpense', 'edit');
-      edit.addEventListener('click', () => navigate(`/groups/${group.id}/expenses/${expense.id}/edit`));
-      const remove = iconButton('deleteExpense', 'delete');
-      remove.addEventListener('click', () => {
-        if (!window.confirm(text().confirmDeleteExpense)) return;
-        run(async () => {
-          await expenses().remove(group.id, expense.id);
-          notify('expenseDeleted', 'success');
-          if (window.location.pathname === `/groups/${group.id}`) {
-            await load({ groupId: group.id, kind: 'group' });
-          }
-        }, 'expenseDeleteFailed');
-      });
-      const actions = document.createElement('div');
-      actions.className = 'actions';
-      actions.append(edit, remove);
-      item.append(actions);
+      item.append(transactionActions({
+        groupId: group.id,
+        editKey: 'editExpense',
+        deleteKey: 'deleteExpense',
+        confirmKey: 'confirmDeleteExpense',
+        deletedKey: 'expenseDeleted',
+        deleteFailedKey: 'expenseDeleteFailed',
+        editPath: `/groups/${group.id}/expenses/${expense.id}/edit`,
+        remove: () => expenses().remove(group.id, expense.id),
+      }));
       elements['transactions-list'].append(item);
     }
   }
@@ -238,12 +287,17 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       ]);
       if (request !== version) return;
       members.sort((a, b) => a.display_name.localeCompare(b.display_name, 'en') || a.user_id.localeCompare(b.user_id, 'en'));
-      if (route.kind === 'group' && (!state || state.group.id !== group.id)) restoreSections(group.id);
+      if (route.kind === 'group' && (!state || state.group.id !== group.id)) {
+        selectedPaidMember = undefined;
+        restoreSections(group.id);
+      }
       state = { group, members, items, recordedPayments, route };
       if (route.kind === 'group') {
         renderGroup();
       } else if (route.kind === 'payment') {
-        debtPaymentForm.render();
+        const payment = route.paymentId ? recordedPayments.find((item) => item.id === route.paymentId) : null;
+        if (route.paymentId && !payment) throw new Error('DEBT_PAYMENT_NOT_FOUND');
+        debtPaymentForm.render(payment);
       } else {
         const expense = route.expenseId ? items.find((item) => item.id === route.expenseId) : null;
         if (route.expenseId && !expense) throw new Error('EXPENSE_NOT_FOUND');

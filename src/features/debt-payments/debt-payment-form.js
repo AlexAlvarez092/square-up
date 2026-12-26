@@ -1,3 +1,4 @@
+import { formatInputAmount } from '../../shared/money.js';
 import { readAmountAndRate, updateExchangeRate } from '../../shared/money-input.js';
 
 export function createDebtPaymentForm({ elements, getState, session, text, navigate, run, notify, validateForm, debtPayments }) {
@@ -14,25 +15,34 @@ export function createDebtPaymentForm({ elements, getState, session, text, navig
     });
   }
 
-  function render() {
+  function render(payment) {
     const { group, members } = getState();
     elements['debt-payment-form'].reset();
+    elements['debt-payment-heading'].dataset.message = payment ? 'editDebtPayment' : 'addDebtPayment';
+    elements['debt-payment-heading'].textContent = text()[elements['debt-payment-heading'].dataset.message];
     for (const id of ['debt-payment-from', 'debt-payment-to']) {
       const select = elements[id];
       select.replaceChildren(new Option(text().selectMember, ''));
       for (const member of members) select.add(new Option(member.display_name, member.user_id));
     }
-    elements['debt-payment-from'].value = session().user.id;
-    elements['debt-payment-to'].value = '';
-    elements['debt-payment-amount'].value = '';
-    elements['debt-payment-currency'].value = group.currency;
+    elements['debt-payment-from'].value = payment?.from_user_id ?? session().user.id;
+    elements['debt-payment-to'].value = payment?.to_user_id ?? '';
+    elements['debt-payment-amount'].value = payment ? formatInputAmount(payment.amount_cents) : '';
+    elements['debt-payment-currency'].value = payment?.currency ?? group.currency;
+    elements['debt-payment-exchange-rate'].value = payment && payment.currency !== group.currency
+      ? formatInputAmount(payment.exchange_rate_cents)
+      : '';
     refreshExchangeRate();
   }
 
-  elements['debt-payment-currency'].addEventListener('change', refreshExchangeRate);
+  elements['debt-payment-currency'].addEventListener('change', () => {
+    if (getState().route.paymentId) elements['debt-payment-exchange-rate'].value = '';
+    refreshExchangeRate();
+  });
   elements['debt-payment-form'].addEventListener('submit', (event) => {
     event.preventDefault();
     if (!validateForm(event.currentTarget)) return;
+    const paymentId = getState().route.paymentId;
     run(async () => {
       const state = getState();
       let amount;
@@ -59,17 +69,19 @@ export function createDebtPaymentForm({ elements, getState, session, text, navig
       }
       const groupId = state.group.id;
       const path = window.location.pathname;
-      await debtPayments().create(groupId, {
+      const values = {
         from_user_id: from,
         to_user_id: to,
         amount_cents: String(amount),
         currency: elements['debt-payment-currency'].value,
         exchange_rate_cents: String(rate),
-      });
+      };
+      if (paymentId) await debtPayments().update(groupId, paymentId, values);
+      else await debtPayments().create(groupId, values);
       elements['debt-payment-form'].reset();
-      notify('debtPaymentSaved', 'success');
+      notify(paymentId ? 'debtPaymentUpdated' : 'debtPaymentSaved', 'success');
       if (window.location.pathname === path) navigate(`/groups/${groupId}`);
-    }, 'debtPaymentSaveFailed');
+    }, paymentId ? 'debtPaymentUpdateFailed' : 'debtPaymentSaveFailed');
   });
 
   return {

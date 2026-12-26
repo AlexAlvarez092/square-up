@@ -516,51 +516,85 @@ button.section-toggle:hover:not(:disabled) {
 
 #paid-totals {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem 0.5rem;
+  gap: 8px;
+  overflow-x: auto;
 }
 
 #paid-totals li {
-  display: flex;
-  flex: 0 1 min(10rem, calc((100% - 0.5rem) / 2));
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: 120px;
   padding: 0;
-  text-align: center;
 }
 
 #paid-totals li + li {
   border: 0;
 }
 
-.paid-bubble {
-  display: grid;
-  place-items: center;
-  width: var(--bubble-size);
-  max-width: 100%;
-  aspect-ratio: 1;
-  margin-bottom: 0.5rem;
-  border-radius: 50%;
-  background: #d3ebe9;
+button.paid-chart__button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0 0.35rem;
+  border: 0;
+  background: transparent;
   color: #143246;
-  font-size: 1.25rem;
-  font-weight: 750;
+  font-weight: 400;
 }
 
-#paid-totals li:nth-child(4n + 2) .paid-bubble { background: #dce8f8; }
-#paid-totals li:nth-child(4n + 3) .paid-bubble { background: #f7e6d5; }
-#paid-totals li:nth-child(4n + 4) .paid-bubble { background: #e9e2f2; }
+button.paid-chart__button:hover:not(:disabled) {
+  background: transparent;
+}
 
-.paid-member,
-#paid-totals strong {
-  max-width: 100%;
-  overflow-wrap: anywhere;
+button.paid-chart__button:focus-visible {
+  outline-offset: -3px;
+}
+
+.paid-chart__button:hover:not(:disabled) .paid-chart__label,
+.paid-chart__button[aria-pressed="true"] .paid-chart__label {
+  color: #0b626a;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.paid-chart__plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 9rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #a8c4cc;
+}
+
+.paid-chart__bar {
+  width: 100%;
+  height: var(--paid-height);
+  border-radius: 0.35rem 0.35rem 0 0;
+  background: #0b6a73;
+}
+
+.paid-chart__label {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #paid-totals strong {
   font-variant-numeric: tabular-nums;
+}
+
+.paid-detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.paid-detail:not(:empty) {
+  margin-top: 0.75rem;
 }
 
 .payment-flow {
