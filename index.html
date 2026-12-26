@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SquareUp</title>
+  </head>
+  <body>
+    <div id="notifications" class="notifications"></div>
+    <header class="site-header">
+      <div class="header-content">
+        <a class="brand" href="/">SquareUp</a>
+        <nav aria-label="Main navigation" id="navigation">
+          <div id="account" class="account" hidden>
+            <button type="button" id="account-trigger" class="account-trigger" aria-expanded="false" aria-controls="account-menu">
+              <img id="account-avatar" alt="" hidden />
+              <span id="account-initial" aria-hidden="true"></span>
+            </button>
+            <div id="account-menu" class="account-menu" hidden>
+              <a id="profile-link" href="/profile"></a>
+              <button type="button" id="sign-out"></button>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section id="signed-out" hidden>
+        <section id="login-page">
+          <h1 id="login-heading"></h1>
+          <form id="login-form" novalidate>
+            <label for="login-email" id="login-email-label"></label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required />
+            <label for="login-password" id="login-password-label"></label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" minlength="8" required />
+            <div class="actions">
+              <button type="submit" id="sign-in"></button>
+            </div>
+          </form>
+          <p><a id="to-sign-up" href="/signup"></a></p>
+        </section>
+        <section id="signup-page" hidden>
+          <h1 id="signup-heading"></h1>
+          <form id="signup-form" novalidate>
+            <label for="registration-name" id="registration-name-label"></label>
+            <input id="registration-name" name="name" type="text" autocomplete="name" required />
+            <label for="signup-email" id="signup-email-label"></label>
+            <input id="signup-email" name="email" type="email" autocomplete="email" required />
+            <label for="signup-password" id="signup-password-label"></label>
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required />
+            <label for="confirm-password" id="confirm-password-label"></label>
+            <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
+            <div class="actions">
+              <button type="submit" id="sign-up"></button>
+            </div>
+          </form>
+          <p><a id="to-sign-in" href="/login"></a></p>
+        </section>
+      </section>
+      <section id="signed-in" hidden>
+        <section id="profile-page" hidden>
+          <h1 id="profile-heading"></h1>
+          <form id="profile-form" novalidate>
+            <img id="profile-avatar" alt="" width="96" height="96" hidden />
+            <label for="profile-name" id="profile-name-label"></label>
+            <input id="profile-name" name="name" type="text" autocomplete="name" required />
+            <label for="avatar" id="avatar-label"></label>
+            <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" />
+          </form>
+          <label for="language" id="language-label"></label>
+          <select id="language">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+          <button type="submit" id="save-profile" form="profile-form"></button>
+          <p><a id="change-password-link" href="/profile/password"></a></p>
+        </section>
+        <section id="password-page" hidden>
+          <h1 id="password-heading"></h1>
+          <form id="password-form" novalidate>
+            <label for="current-password" id="current-password-label"></label>
+            <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required />
+            <label for="new-password" id="new-password-label"></label>
+            <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="8" required />
+            <label for="confirm-new-password" id="confirm-new-password-label"></label>
+            <input id="confirm-new-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required />
+            <button type="submit" id="change-password"></button>
+          </form>
+        </section>
+        <section id="home-page">
+          <h1 id="groups-heading"></h1>
+          <ul id="groups-list"></ul>
+          <button type="button" id="new-group"></button>
+        </section>
+        <section id="group-create-page" hidden>
+          <h1 id="group-create-heading"></h1>
+          <form id="group-form" novalidate>
+            <label for="group-name" id="group-name-label"></label>
+            <input id="group-name" name="name" type="text" required />
+            <label for="currency" id="currency-label"></label>
+            <select id="currency" name="currency" required></select>
+            <div class="actions">
+              <button type="submit" id="create-group"></button>
+            </div>
+          </form>
+        </section>
+        <section id="group-page" hidden>
+          <h1 id="group-title"></h1>
+          <p id="group-currency"></p>
+          <button type="button" id="copy-invitation" hidden></button>
+          <h2 id="paid-totals-heading"></h2>
+          <ul id="paid-totals"></ul>
+          <h2 id="debts-heading"></h2>
+          <ul id="debts-list"></ul>
+          <button type="button" id="new-debt-payment"></button>
+          <h2 id="debt-payment-history-heading"></h2>
+          <ul id="debt-payment-history"></ul>
+          <h2 id="expenses-heading"></h2>
+          <ul id="expenses-list"></ul>
+          <button type="button" id="new-expense"></button>
+        </section>
+        <section id="debt-payment-page" hidden>
+          <h1 id="debt-payment-heading"></h1>
+          <form id="debt-payment-form" novalidate>
+            <label for="debt-payment-from" id="debt-payment-from-label"></label>
+            <select id="debt-payment-from" name="from" required></select>
+            <label for="debt-payment-to" id="debt-payment-to-label"></label>
+            <select id="debt-payment-to" name="to" required></select>
+            <label for="debt-payment-amount" id="debt-payment-amount-label"></label>
+            <input id="debt-payment-amount" name="amount" type="text" inputmode="decimal" required />
+            <label for="debt-payment-currency" id="debt-payment-currency-label"></label>
+            <select id="debt-payment-currency" name="currency" required></select>
+            <div id="debt-payment-exchange-rate-field" hidden>
+              <label for="debt-payment-exchange-rate" id="debt-payment-exchange-rate-label"></label>
+              <input id="debt-payment-exchange-rate" name="exchangeRate" type="text" inputmode="decimal" />
+            </div>
+            <div class="actions">
+              <button type="submit" id="save-debt-payment"></button>
+            </div>
+          </form>
+        </section>
+        <section id="expense-page" hidden>
+          <h1 id="expense-heading"></h1>
+          <form id="expense-form" novalidate>
+            <label for="expense-description" id="expense-description-label"></label>
+            <input id="expense-description" name="description" type="text" required />
+            <label for="expense-amount" id="expense-amount-label"></label>
+            <input id="expense-amount" name="amount" type="text" inputmode="decimal" required />
+            <label for="expense-currency" id="expense-currency-label"></label>
+            <select id="expense-currency" name="currency" required></select>
+            <div id="exchange-rate-field" hidden>
+              <label for="exchange-rate" id="exchange-rate-label"></label>
+              <input id="exchange-rate" name="exchangeRate" type="text" inputmode="decimal" />
+            </div>
+            <fieldset>
+              <legend id="payers-label"></legend>
+              <div id="payers-list"></div>
+            </fieldset>
+            <fieldset>
+              <legend id="participants-label"></legend>
+              <div id="participants-list"></div>
+            </fieldset>
+            <label for="split-mode" id="split-mode-label"></label>
+            <select id="split-mode">
+              <option value="equal" id="split-equal"></option>
+              <option value="custom" id="split-custom"></option>
+            </select>
+            <div class="actions">
+              <button type="submit" id="save-expense"></button>
+            </div>
+          </form>
+        </section>
+      </section>
+      <button type="button" id="retry" hidden></button>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

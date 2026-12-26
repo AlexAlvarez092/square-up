@@ -1,0 +1,274 @@
+:root {
+  color: #172635;
+  background: #f4f7f8;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.site-header {
+  background: white;
+  border-bottom: 1px solid #dce5e7;
+}
+
+.header-content {
+  box-sizing: border-box;
+  max-width: 64rem;
+  margin: auto;
+  padding: 1rem 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.account {
+  position: relative;
+}
+
+.account-trigger {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.account-trigger img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-menu:not([hidden]) {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  min-width: 10rem;
+  padding: 0.35rem;
+  border: 1px solid #dce5e7;
+  border-radius: 0.4rem;
+  background: white;
+  box-shadow: 0 0.25rem 1rem #1726351a;
+}
+
+.account-menu a,
+.account-menu button {
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: #205f69;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.account-menu a:hover,
+.account-menu button:hover {
+  background: #f4f7f8;
+}
+
+a {
+  color: #205f69;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 2rem;
+  background: white;
+  border-radius: 0.75rem;
+}
+
+#save-profile,
+#password-form button {
+  margin-top: 1rem;
+}
+
+#password-form {
+  margin-top: 1.5rem;
+}
+
+h1 {
+  font-size: 1.5em;
+  margin-block: 0.83em;
+}
+
+.notifications {
+  position: fixed;
+  z-index: 1000;
+  top: 1rem;
+  right: 1rem;
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.notification {
+  --notification-color: #1452aa;
+  --notification-border: #70a5ff;
+  --notification-background: #eff5ff;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 2px solid var(--notification-border);
+  border-radius: 0.9rem;
+  background: var(--notification-background);
+  color: #172635;
+  box-shadow: 0 0.25rem 1rem #1726351a;
+}
+
+.notification--success {
+  --notification-color: #17613a;
+  --notification-border: #70bd8e;
+  --notification-background: #edf9f1;
+}
+
+.notification--error {
+  --notification-color: #a32020;
+  --notification-border: #e38b8b;
+  --notification-background: #fff1f1;
+}
+
+.notification__icon {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--notification-border);
+  color: var(--notification-color);
+  font-weight: 700;
+  line-height: 1.6rem;
+  text-align: center;
+}
+
+.notification__message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification__close {
+  flex: none;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--notification-color);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+label {
+  display: block;
+  margin-top: 1rem;
+}
+
+input,
+select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid #aebcc4;
+  border-radius: 0.3rem;
+  font: inherit;
+}
+
+#groups-list {
+  padding-left: 1.2rem;
+}
+
+#groups-list li {
+  margin: 0.75rem 0;
+}
+
+fieldset {
+  margin: 1rem 0;
+  border: 1px solid #aebcc4;
+  border-radius: 0.3rem;
+}
+
+.allocation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.allocation-row label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.allocation-row input[type='checkbox'] {
+  width: auto;
+}
+
+.allocation-row input[type='text'] {
+  width: 8rem;
+}
+
+#expenses-list li {
+  margin: 1.5rem 0;
+}
+
+#expenses-list p {
+  margin: 0.3rem 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+button {
+  padding: 0.6rem 1rem;
+  border: 1px solid #205f69;
+  border-radius: 0.3rem;
+  background: #205f69;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 36rem) {
+  main {
+    margin: 1rem;
+  }
+}
