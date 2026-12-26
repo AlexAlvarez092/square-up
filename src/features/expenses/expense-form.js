@@ -37,7 +37,9 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
       const amount = document.createElement('input');
       amount.type = 'text';
       amount.inputMode = 'decimal';
-      amount.value = selected.has(member.user_id) ? inputAmount(selected.get(member.user_id)) : '';
+      amount.value = selected.has(member.user_id) || isPayer
+        ? inputAmount(selected.get(member.user_id) ?? '0')
+        : '';
       amount.dataset.memberName = member.display_name;
       amount.dataset.allocation = member.user_id;
       row.append(label, amount);
@@ -79,7 +81,7 @@ export function createExpenseForm({ elements, getState, session, text, navigate,
     elements['expense-heading'].dataset.message = expense ? 'editExpense' : 'addExpense';
     elements['expense-heading'].textContent = text()[elements['expense-heading'].dataset.message];
     elements['expense-description'].value = expense?.description ?? '';
-    elements['expense-amount'].value = expense ? inputAmount(expense.amount_cents) : '';
+    elements['expense-amount'].value = expense ? inputAmount(expense.amount_cents) : inputAmount('0');
     elements['expense-currency'].value = expense?.currency ?? group.currency;
     elements['exchange-rate'].value = expense ? inputAmount(expense.exchange_rate_cents) : '';
     elements['split-mode'].value = expense?.split_mode ?? 'equal';

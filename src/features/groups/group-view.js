@@ -1,12 +1,21 @@
 import { convertCents, formatMoney, owedTotals, paidTotals, settlementPayments } from '../../shared/money.js';
+import { labelIconButton } from '../../shared/icon-button.js';
 import { createDebtPaymentForm } from '../debt-payments/debt-payment-form.js';
 import { createExpenseForm } from '../expenses/expense-form.js';
+
+function compareTransactions(a, b) {
+  const subMilliseconds = (date) => Number((date.match(/\.(\d+)/)?.[1] ?? '').padEnd(6, '0').slice(3, 6));
+  return Date.parse(b.created_at) - Date.parse(a.created_at)
+    || subMilliseconds(b.created_at) - subMilliseconds(a.created_at)
+    || b.id.localeCompare(a.id);
+}
 
 export function createGroupView({ groups, expenses, debtPayments, session, language, text, navigate, run, notify, showError, validateForm }) {
   const get = (id) => document.getElementById(id);
   const elements = Object.fromEntries([
-    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'debts-list', 'expenses-list',
-    'new-debt-payment', 'debt-payment-history', 'debt-payment-form', 'debt-payment-from',
+    'group-title', 'group-currency', 'copy-invitation', 'paid-totals', 'debts-list', 'transactions-list',
+    'toggle-debts', 'toggle-transactions',
+    'new-debt-payment', 'debt-payment-form', 'debt-payment-from',
     'debt-payment-to', 'debt-payment-amount', 'debt-payment-currency',
     'debt-payment-exchange-rate-field', 'debt-payment-exchange-rate-label', 'debt-payment-exchange-rate',
     'new-expense', 'expense-heading', 'expense-form', 'expense-description',
@@ -14,6 +23,7 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     'exchange-rate', 'payers-list', 'participants-list', 'split-mode',
   ].map((id) => [id, get(id)]));
   let state;
+  let sectionState = { debts: false, transactions: false };
   let recordingPayment = false;
   let version = 0;
   const formOptions = { elements, getState: () => state, session, text, navigate, run, notify, validateForm };
@@ -38,16 +48,93 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     return text()[key].replace(/\{(from|to|amount)\}/g, (_, field) => values[field]);
   }
 
+  function paymentFlow(key, from, to, amount) {
+    const flow = document.createElement('span');
+    flow.className = 'payment-flow';
+    const accessible = document.createElement('span');
+    accessible.className = 'visually-hidden';
+    accessible.textContent = paymentText(key, from, to, amount);
+    const people = document.createElement('span');
+    people.className = 'payment-flow__people';
+    people.setAttribute('aria-hidden', 'true');
+    people.textContent = `${memberName(from)} → ${memberName(to)}`;
+    const value = document.createElement('strong');
+    value.setAttribute('aria-hidden', 'true');
+    value.textContent = amount;
+    flow.append(accessible, people, value);
+    return flow;
+  }
+
+  function iconButton(key, icon) {
+    const button = messageElement('button', key);
+    button.type = 'button';
+    button.dataset.icon = icon;
+    labelIconButton(button, text()[key]);
+    return button;
+  }
+
+  function transactionDate(value) {
+    const date = document.createElement('time');
+    date.className = 'transaction-date';
+    date.setAttribute('datetime', value);
+    date.textContent = new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' })
+      .format(new Date(value));
+    return date;
+  }
+
+  function sectionStorageKey(groupId) {
+    return `squareup.group-sections.${groupId}`;
+  }
+
+  function restoreSections(groupId) {
+    sectionState = { debts: false, transactions: false };
+    try {
+      const saved = window.sessionStorage.getItem(sectionStorageKey(groupId));
+      if (saved === null) return;
+      const value = JSON.parse(saved);
+      if (!value || typeof value.debts !== 'boolean' || typeof value.transactions !== 'boolean') {
+        throw new Error('INVALID_SECTION_STATE');
+      }
+      sectionState = { debts: value.debts, transactions: value.transactions };
+    } catch (error) {
+      showError('sectionStateLoadFailed', error);
+    }
+  }
+
+  function renderSections() {
+    for (const [section, label] of [['debts', 'Debts'], ['transactions', 'Transactions']]) {
+      const expanded = sectionState[section];
+      const button = elements[`toggle-${section}`];
+      elements[`${section}-list`].hidden = !expanded;
+      button.setAttribute('aria-expanded', String(expanded));
+      labelIconButton(button, text()[`${expanded ? 'collapse' : 'expand'}${label}`]);
+    }
+  }
+
   function renderGroup() {
     const { group, members, items, recordedPayments } = state;
     elements['group-title'].textContent = group.name;
     elements['group-currency'].textContent = `${text().currency}: ${group.currency}`;
     elements['copy-invitation'].hidden = group.creator_id !== session().user.id;
+    renderSections();
     elements['paid-totals'].replaceChildren();
     const totals = paidTotals(items, members);
+    const largestTotal = [...totals.values()].reduce((largest, total) => total > largest ? total : largest, 0n);
     for (const member of members) {
+      const total = totals.get(member.user_id);
       const item = document.createElement('li');
-      item.textContent = `${member.display_name}: ${formatMoney(totals.get(member.user_id), group.currency, language())}`;
+      const bubble = document.createElement('span');
+      bubble.className = 'paid-bubble';
+      bubble.setAttribute('aria-hidden', 'true');
+      bubble.textContent = Array.from(member.display_name.trim())[0] ?? '';
+      const ratio = largestTotal === 0n ? 0 : Number(total * 1000000n / largestTotal) / 1000000;
+      bubble.style.setProperty('--bubble-size', `${Math.max(3, 9 * Math.sqrt(ratio))}rem`);
+      const name = document.createElement('span');
+      name.className = 'paid-member';
+      name.textContent = member.display_name;
+      const amount = document.createElement('strong');
+      amount.textContent = formatMoney(total, group.currency, language());
+      item.append(bubble, name, amount);
       elements['paid-totals'].append(item);
     }
 
@@ -58,11 +145,9 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
     }
     for (const payment of payments) {
       const item = document.createElement('li');
-      const description = document.createElement('span');
-      description.textContent = paymentText('debtPayment', payment.from, payment.to,
+      const description = paymentFlow('debtPayment', payment.from, payment.to,
         formatMoney(payment.cents, group.currency, language()));
-      const record = messageElement('button', 'markDebtPaid');
-      record.type = 'button';
+      const record = iconButton('markDebtPaid', 'check');
       record.addEventListener('click', async () => {
         if (recordingPayment) return;
         recordingPayment = true;
@@ -90,43 +175,40 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       elements['debts-list'].append(item);
     }
 
-    elements['debt-payment-history'].replaceChildren();
-    if (recordedPayments.length === 0) {
-      elements['debt-payment-history'].append(messageElement('li', 'noDebtPayments'));
+    elements['transactions-list'].replaceChildren();
+    const transactions = [
+      ...items.map((entry) => ({ type: 'expense', entry })),
+      ...recordedPayments.map((entry) => ({ type: 'payment', entry })),
+    ].sort((a, b) => compareTransactions(a.entry, b.entry));
+    if (transactions.length === 0) {
+      elements['transactions-list'].append(messageElement('li', 'noTransactions'));
     }
-    for (const payment of recordedPayments) {
-      let amount = formatMoney(payment.amount_cents, payment.currency, language());
-      if (payment.currency !== group.currency) {
-        amount += ` (${formatMoney(convertCents(payment.amount_cents, payment.exchange_rate_cents), group.currency, language())})`;
-      }
-      const date = new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' })
-        .format(new Date(payment.created_at));
+    for (const transaction of transactions) {
       const item = document.createElement('li');
-      item.textContent = `${date} - ${paymentText('recordedDebtPayment', payment.from_user_id, payment.to_user_id, amount)}`;
-      elements['debt-payment-history'].append(item);
-    }
-
-    elements['expenses-list'].replaceChildren();
-    if (items.length === 0) {
-      elements['expenses-list'].append(messageElement('li', 'noExpenses'));
-      return;
-    }
-    for (const expense of items) {
-      const item = document.createElement('li');
-      const title = document.createElement('strong');
-      title.textContent = `${expense.description}: ${formatMoney(expense.amount_cents, expense.currency, language())}`;
-      item.append(title);
-      for (const [key, entries] of [['payers', expense.payments], ['participants', expense.shares]]) {
-        const line = document.createElement('p');
-        const label = messageElement('span', key);
-        line.append(label, `: ${entries.map((entry) => `${memberName(entry.user_id)} (${formatMoney(entry.cents, expense.currency, language())})`).join(', ')}`);
-        item.append(line);
+      if (transaction.type === 'payment') {
+        const payment = transaction.entry;
+        let amount = formatMoney(payment.amount_cents, payment.currency, language());
+        if (payment.currency !== group.currency) {
+          amount += ` (${formatMoney(convertCents(payment.amount_cents, payment.exchange_rate_cents), group.currency, language())})`;
+        }
+        item.append(paymentFlow('recordedDebtPayment', payment.from_user_id, payment.to_user_id, amount),
+          transactionDate(payment.created_at));
+        elements['transactions-list'].append(item);
+        continue;
       }
-      const edit = messageElement('button', 'editExpense');
-      edit.type = 'button';
+      const expense = transaction.entry;
+      const summary = document.createElement('span');
+      summary.className = 'payment-flow';
+      const description = document.createElement('span');
+      description.className = 'payment-flow__people payment-flow__people--truncate';
+      description.textContent = `${expense.description} (${expense.payments.map((entry) => memberName(entry.user_id)).join(', ')})`;
+      const amount = document.createElement('strong');
+      amount.textContent = formatMoney(expense.amount_cents, expense.currency, language());
+      summary.append(description, amount);
+      item.append(summary, transactionDate(expense.created_at));
+      const edit = iconButton('editExpense', 'edit');
       edit.addEventListener('click', () => navigate(`/groups/${group.id}/expenses/${expense.id}/edit`));
-      const remove = messageElement('button', 'deleteExpense');
-      remove.type = 'button';
+      const remove = iconButton('deleteExpense', 'delete');
       remove.addEventListener('click', () => {
         if (!window.confirm(text().confirmDeleteExpense)) return;
         run(async () => {
@@ -141,7 +223,7 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       actions.className = 'actions';
       actions.append(edit, remove);
       item.append(actions);
-      elements['expenses-list'].append(item);
+      elements['transactions-list'].append(item);
     }
   }
 
@@ -156,6 +238,7 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
       ]);
       if (request !== version) return;
       members.sort((a, b) => a.display_name.localeCompare(b.display_name, 'en') || a.user_id.localeCompare(b.user_id, 'en'));
+      if (route.kind === 'group' && (!state || state.group.id !== group.id)) restoreSections(group.id);
       state = { group, members, items, recordedPayments, route };
       if (route.kind === 'group') {
         renderGroup();
@@ -185,6 +268,17 @@ export function createGroupView({ groups, expenses, debtPayments, session, langu
 
   elements['new-expense'].addEventListener('click', () => navigate(`/groups/${state.group.id}/expenses/new`));
   elements['new-debt-payment'].addEventListener('click', () => navigate(`/groups/${state.group.id}/payments/new`));
+  for (const section of ['debts', 'transactions']) {
+    elements[`toggle-${section}`].addEventListener('click', () => {
+      sectionState[section] = !sectionState[section];
+      renderSections();
+      try {
+        window.sessionStorage.setItem(sectionStorageKey(state.group.id), JSON.stringify(sectionState));
+      } catch (error) {
+        showError('sectionStateSaveFailed', error);
+      }
+    });
+  }
 
   return {
     load,
